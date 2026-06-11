@@ -1,0 +1,2713 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Engineering MIS Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --green: #1D9E75;
+      --green-bg: #EAF3DE;
+      --green-dark: #2d6b0f;
+      --amber: #EF9F27;
+      --amber-bg: #FAEEDA;
+      --amber-dark: #7a4408;
+      --red: #E24B4A;
+      --red-bg: #FCEBEB;
+      --red-dark: #991c1c;
+      --blue: #378ADD;
+      --blue-bg: #dbeafe;
+      --text: #111827;
+      --text2: #6B7280;
+      --border: #E5E7EB;
+      --bg: #F9FAFB;
+      --white: #ffffff;
+      --radius: 12px;
+      --shadow: 0 1px 4px rgba(0, 0, 0, .08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #F0F2F5;
+      color: var(--text);
+      min-height: 100vh
+    }
+
+    /* ── LAYOUT ── */
+    .shell {
+      display: flex;
+      height: 100vh;
+      overflow: hidden
+    }
+  
+    .rag-card {
+      transition: transform 0.1s, box-shadow 0.1s;
+      cursor: pointer;
+    }
+    .rag-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      filter: brightness(0.98);
+    }
+    /* SIDEBAR NAV */
+    .sidebar {
+      width: 200px;
+      min-width: 200px;
+      background: var(--white);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 0;
+      overflow-y: auto;
+      flex-shrink: 0
+    }
+
+    .sidebar-logo {
+      padding: 0 16px 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px
+    }
+
+    .sidebar-logo h1 {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3
+    }
+
+    .sidebar-logo p {
+      font-size: 10px;
+      color: var(--text2);
+      margin-top: 3px
+    }
+
+    /* Tab Switcher Styles */
+    .dept-selector {
+      padding: 0 16px;
+      margin-bottom: 12px;
+    }
+ .dept-tabs {
+  display: flex;
+  background: var(--bg);
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  width: 100%; /* Ensures it fills up the sidebar width padding constraints */
+  box-sizing: border-box;
+}
+
+.dept-tab {
+  flex: 1;
+  padding: 6px 4px; /* Reduced side padding slightly to fit text effortlessly */
+  font-size: 11px;
+  font-weight: 600;
+  border: none;
+  background: transparent;
+  color: var(--text2);
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.15s;
+  text-align: center;
+  white-space: nowrap; /* Keeps text on a single line */
+  overflow: hidden;
+  text-overflow: ellipsis; /* Fallback protection if sidebar gets squished */
+}
+    .dept-tab.active {
+      background: var(--white);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+
+    .nav-section {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      padding: 0 16px;
+      margin: 8px 0 4px
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: var(--text2);
+      text-align: left;
+      transition: all .15s;
+      border-left: 3px solid transparent
+    }
+
+    .nav-btn:hover {
+      background: var(--bg);
+      color: var(--text)
+    }
+
+    .nav-btn.active {
+      background: #EEF9F5;
+      color: var(--green-dark);
+      border-left-color: var(--green);
+      font-weight: 600
+    }
+
+    .nav-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0
+    }
+
+    /* MAIN CONTENT */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px
+    }
+
+    /* PAGE */
+    .page {
+      display: none
+    }
+
+    .page.active {
+      display: block
+    }
+
+    /* HEADER */
+    .pg-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px
+    }
+
+    .pg-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text)
+    }
+
+    .pg-meta {
+      font-size: 11px;
+      color: var(--text2);
+      margin-top: 3px
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600
+    }
+
+    .badge.g {
+      background: var(--green-bg);
+      color: var(--green-dark)
+    }
+
+    .badge.a {
+      background: var(--amber-bg);
+      color: var(--amber-dark)
+    }
+
+    .badge.r {
+      background: var(--red-bg);
+      color: var(--red-dark)
+    }
+
+    /* CARDS */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      transition: all .2s;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+    }
+    .card-title:hover .minimize-btn { opacity: 1; }
+
+    .minimize-btn {
+      width: 22px; height: 22px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: var(--text2);
+      flex-shrink: 0;
+      opacity: 0.5;
+      transition: opacity .15s, background .15s;
+      line-height: 1;
+    }
+    .minimize-btn:hover { background: var(--border); opacity: 1; }
+
+    .card-body {
+      overflow: hidden;
+      transition: max-height .35s cubic-bezier(.4,0,.2,1), opacity .25s ease;
+      max-height: 2000px;
+      opacity: 1;
+    }
+    .card.collapsed .card-body {
+      max-height: 0 !important;
+      opacity: 0;
+    }
+    .card.collapsed {
+      padding-bottom: 14px;
+    }
+    .card.collapsed .minimize-btn { opacity: 1; }
+
+    /* GRIDS */
+    .g2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px
+    }
+
+    .g3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px
+    }
+
+    .g4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px
+    }
+
+    .g7 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px
+    }
+
+    /* KPI */
+    .kpi {
+      background: var(--white);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      box-shadow: var(--shadow)
+    }
+
+    .kpi-lbl {
+      font-size: 10px;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      margin-bottom: 5px;
+      font-weight: 500
+    }
+
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1
+    }
+
+    .kpi-sub {
+      font-size: 10px;
+      color: var(--text2);
+      margin-top: 4px
+    }
+
+    .kpi.warn {
+      border-left: 3px solid var(--red)
+    }
+
+    .kpi.ok {
+      border-left: 3px solid var(--green)
+    }
+
+    .kpi.info {
+      border-left: 3px solid var(--blue)
+    }
+
+    /* RAG cards */
+    .rag-card {
+      border-radius: 10px;
+      padding: 12px 14px;
+      border-left: 4px solid transparent
+    }
+
+    .rag-card.g {
+      background: var(--green-bg);
+      border-color: var(--green-dark)
+    }
+
+    .rag-card.a {
+      background: var(--amber-bg);
+      border-color: var(--amber-dark)
+    }
+
+    .rag-card.r {
+      background: var(--red-bg);
+      border-color: var(--red-dark)
+    }
+
+    .rag-site {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      margin-bottom: 4px
+    }
+
+    .rag-card.g .rag-site { color: var(--green-dark) }
+    .rag-card.a .rag-site { color: var(--amber-dark) }
+    .rag-card.r .rag-site { color: var(--red-dark) }
+
+    .rag-pct {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1
+    }
+
+    .rag-card.g .rag-pct { color: var(--green-dark) }
+    .rag-card.a .rag-pct { color: var(--amber-dark) }
+    .rag-card.r .rag-pct { color: var(--red-dark) }
+
+    .rag-bar-bg {
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(0, 0, 0, .1);
+      margin-top: 8px
+    }
+
+    .rag-bar-fill {
+      height: 100%;
+      border-radius: 2px
+    }
+
+    .rag-card.g .rag-bar-fill { background: var(--green-dark) }
+    .rag-card.a .rag-bar-fill { background: var(--amber-dark) }
+    .rag-card.r .rag-bar-fill { background: var(--red-dark) }
+
+    .rag-status {
+      font-size: 9px;
+      margin-top: 5px;
+      opacity: .85
+    }
+
+    .rag-card.g .rag-status { color: var(--green-dark) }
+    .rag-card.a .rag-status { color: var(--amber-dark) }
+    .rag-card.r .rag-status { color: var(--red-dark) }
+
+    /* LEGEND */
+    .leg {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 11px;
+      color: var(--text2)
+    }
+
+    .leg span {
+      display: flex;
+      align-items: center;
+      gap: 5px
+    }
+
+    .ld {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0
+    }
+
+    /* WARN BANNER */
+    .warn-banner {
+      border-radius: 9px;
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .warn-banner.r {
+      background: var(--red-bg);
+      color: #7a1919;
+      border: 1px solid #f5c6c6
+    }
+
+    .warn-banner.a {
+      background: var(--amber-bg);
+      color: #633806;
+      border: 1px solid #f9d39b
+    }
+
+    /* SITE LAYOUT */
+    .site-top {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 16px;
+      align-items: start;
+      margin-bottom: 16px
+    }
+
+    /* GAUGE */
+    .gauge-box {
+      background: var(--white);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: var(--shadow)
+    }
+
+    .gauge-box svg {
+      display: block
+    }
+
+    /* ACTIVITY TABLE */
+    .act-scroll {
+      overflow-x: auto
+    }
+
+    table.act {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      min-width: 500px
+    }
+
+    table.act th {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text2);
+      padding: 7px 10px;
+      text-align: left;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+      background: #FAFAFA
+    }
+
+    table.act th.rh {
+      text-align: right
+    }
+
+    table.act td {
+      padding: 6px 10px;
+      border-bottom: 1px solid #F3F4F6;
+      vertical-align: middle
+    }
+
+    table.act td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      font-size: 11px
+    }
+
+    table.act tr:hover td {
+      background: #F9FAFB
+    }
+
+    .bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 120px
+    }
+
+    .bar-bg {
+      flex: 1;
+      background: #EEF2FF;
+      border-radius: 4px;
+      height: 8px;
+      position: relative;
+      overflow: hidden
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      position: absolute;
+      top: 0;
+      left: 0
+    }
+
+    .ptag {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      min-width: 36px;
+      text-align: center
+    }
+
+    .ptag.g {
+      background: var(--green-bg);
+      color: var(--green-dark)
+    }
+
+    .ptag.a {
+      background: var(--amber-bg);
+      color: var(--amber-dark)
+    }
+
+    .ptag.r {
+      background: var(--red-bg);
+      color: var(--red-dark)
+    }
+
+    /* HEATMAP */
+    table.hm {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+      min-width: 600px
+    }
+
+    table.hm th {
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--text2);
+      padding: 6px 8px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      background: #FAFAFA
+    }
+
+    table.hm th.lft {
+      text-align: left
+    }
+
+    table.hm td {
+      padding: 5px 6px;
+      text-align: center;
+      border-bottom: 1px solid #F3F4F6
+    }
+
+    table.hm td.lft {
+      text-align: left;
+      font-size: 10px;
+      padding-left: 8px;
+      white-space: nowrap;
+      color: var(--text2)
+    }
+
+    /* SECTION LABEL */
+    .sec {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: 10px
+    }
+
+    @media(max-width:720px) {
+      .sidebar {
+        width: 160px;
+        min-width: 160px
+      }
+
+      .g2, .g3, .g4 {
+        grid-template-columns: 1fr
+      }
+
+      .site-top {
+        grid-template-columns: 1fr
+      }
+
+      .gauge-box {
+        max-width: 200px;
+        margin: 0 auto
+      }
+    }
+
+    @media(max-width:540px) {
+      .sidebar {
+        display: none
+      }
+
+      .main {
+        padding: 12px
+      }
+
+      .g7 {
+        grid-template-columns: repeat(2, 1fr)
+      }
+    }
+
+    /* EXCEL IMPORT */
+    .import-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 12px 16px 4px;
+      padding: 8px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #EEF9F5;
+      color: var(--green-dark);
+      border: 1.5px dashed var(--green);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all .15s;
+      width: calc(100% - 32px);
+      justify-content: center;
+    }
+    .import-btn:hover { background: #d4f0e6; border-style: solid; }
+
+    #importModal {
+      display: none;
+      position: fixed; inset: 0; z-index: 999;
+      background: rgba(0,0,0,.45);
+      align-items: center; justify-content: center;
+    }
+    #importModal.open { display: flex; }
+    .modal-box {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 28px 28px 24px;
+      width: 480px; max-width: 95vw;
+      box-shadow: 0 12px 40px rgba(0,0,0,.2);
+    }
+    .modal-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .modal-sub { font-size: 11px; color: var(--text2); margin-bottom: 18px; line-height: 1.6; }
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 30px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .15s;
+      background: var(--bg);
+    }
+    .drop-zone:hover, .drop-zone.drag { border-color: var(--green); background: #EAF3DE; }
+    .drop-zone svg { margin-bottom: 10px; opacity: .5; }
+    .drop-zone p { font-size: 12px; color: var(--text2); }
+    .drop-zone strong { color: var(--text); }
+    #fileInput { display: none; }
+    .modal-status { margin-top: 14px; font-size: 11px; color: var(--text2); min-height: 18px; text-align: center; }
+    .modal-status.err { color: var(--red-dark); }
+    .modal-status.ok { color: var(--green-dark); font-weight: 600; }
+    .modal-btns { display: flex; gap: 10px; margin-top: 18px; justify-content: flex-end; }
+    .btn-secondary { padding: 8px 18px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--white); cursor: pointer; color: var(--text2); }
+    .btn-primary { padding: 8px 18px; border-radius: 8px; font-size: 12px; font-weight: 600; border: none; background: var(--green); color: #fff; cursor: pointer; }
+    .btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+
+    .format-hint {
+      background: var(--bg); border-radius: 8px; padding: 10px 14px;
+      font-size: 10px; color: var(--text2); margin-top: 14px; line-height: 1.7;
+    }
+    .format-hint strong { color: var(--text); }
+
+    @keyframes barGrow {
+      from { width: 0% !important; }
+      to   { width: var(--bar-w); }
+    }
+    .bar-fill {
+      animation: barGrow 0.9s ease-out forwards;
+    }
+
+    /* SORT BUTTONS */
+    .sort-btn {
+      padding: 4px 12px;
+      font-size: 10px;
+      font-weight: 600;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: var(--white);
+      color: var(--text2);
+      cursor: pointer;
+      transition: all .15s;
+      white-space: nowrap;
+    }
+    .sort-btn:hover { border-color: var(--green); color: var(--green-dark); }
+    .sort-btn.sort-active { background: var(--green); border-color: var(--green); color: #fff; }
+
+    /* ── CHART EDIT SYSTEM ── */
+    .card-title-actions { display:flex; align-items:center; gap:4px; flex-shrink:0; margin-left:auto; }
+    .card-title-text { flex:1; outline:none; border-radius:4px; padding:1px 4px; margin:-1px -4px; transition:background .15s; }
+    .card-title-text:hover:not(:focus) { background:var(--bg); }
+    .card-title-text:focus { background:#f0fdf8; box-shadow:0 0 0 2px rgba(29,158,117,.2); }
+    .chart-edit-btn {
+      width:22px; height:22px; border-radius:6px; border:1px solid var(--border);
+      background:var(--bg); cursor:pointer; font-size:12px; color:var(--text2);
+      opacity:0.4; transition:all .15s; display:flex; align-items:center; justify-content:center;
+    }
+    .chart-edit-btn:hover { opacity:1; background:#e8f5ee; color:var(--green-dark); border-color:var(--green); }
+    
+    /* Collapse: pure CSS, never moves canvas */
+    .card-title { display:flex !important; align-items:center; gap:6px; }
+    .card.collapsed .card-collapsible { display:none !important; }
+    .card.collapsed { padding-bottom:14px; }
+    .card.collapsed .minimize-btn { opacity:1 !important; }
+    /* Remove empty/stale margin in collapsed */
+    .card.collapsed .card-title { margin-bottom:0 !important; }
+    /* Chart edit modal */
+    #chartEditModal {
+      display:none; position:fixed; inset:0; z-index:800;
+      background:rgba(0,0,0,.45); align-items:center; justify-content:center;
+    }
+    #chartEditModal.open { display:flex; }
+    .cedit-box {
+      background:var(--white); border-radius:16px; padding:24px 26px;
+      width:440px; max-width:95vw; box-shadow:0 16px 48px rgba(0,0,0,.22);
+      max-height:88vh; overflow-y:auto;
+    }
+    .cedit-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+    .cedit-head-title { font-size:15px; font-weight:700; }
+    .cedit-field { margin-bottom:12px; }
+    .cedit-lbl { font-size:10px; font-weight:600; color:var(--text2); display:block; margin-bottom:4px; text-transform:uppercase; letter-spacing:.5px; }
+    .cedit-inp {
+      width:100%; padding:8px 10px; border:1.5px solid var(--border); border-radius:8px;
+      font-size:12px; font-family:inherit; color:var(--text); background:var(--bg);
+      outline:none; box-sizing:border-box; transition:border-color .15s;
+    }
+    .cedit-inp:focus { border-color:var(--green); background:white; }
+    .cedit-btns { display:flex; gap:8px; margin-top:20px; justify-content:flex-end; }
+    .cedit-apply { padding:9px 22px; border-radius:8px; background:var(--green); color:#fff; border:none; font-size:12px; font-weight:700; cursor:pointer; }
+    .cedit-cancel-btn { padding:9px 16px; border-radius:8px; border:1px solid var(--border); background:var(--white); color:var(--text2); font-size:12px; cursor:pointer; }
+
+    /* Ensure chart canvases are always visible */
+    canvas { display: block !important; }
+    .card-collapsible canvas { max-width: 100%; }
+    
+    /* System Overlays */
+    .ai-dash-section {
+      background: linear-gradient(135deg, #f0fdf8 0%, #eff6ff 100%);
+      border: 1.5px solid #c7e8da;
+      border-radius: 14px;
+      margin-top: 16px;
+      overflow: hidden;
+    }
+    .ai-dash-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 18px;
+      border-bottom: 1px solid #d4eee4;
+      background: linear-gradient(135deg,rgba(29,158,117,.08),rgba(55,138,221,.06));
+    }
+    .ai-dash-title {
+      font-size: 13px; font-weight: 700; color: var(--text);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .ai-dash-scope {
+      padding: 5px 10px; border-radius: 8px; font-size: 10px; font-weight: 600;
+      border: 1.5px solid #c7e8da; background: white; color: var(--text); outline: none;
+      cursor: pointer;
+    }
+    .ai-dash-btn {
+      padding: 7px 16px; border-radius: 8px; font-size: 11px; font-weight: 700;
+      background: linear-gradient(135deg,#1D9E75,#378ADD);
+      color: white; border: none; cursor: pointer;
+      transition: opacity .15s, transform .1s;
+      white-space: nowrap;
+    }
+    .ai-dash-btn:hover { opacity: .88; transform: translateY(-1px); }
+    .ai-dash-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .ai-dash-body { padding: 16px 18px; min-height: 60px; }
+    .ai-dash-placeholder {
+      font-size: 11px; color: var(--text2); text-align: center;
+      padding: 16px 0; line-height: 1.6;
+    }
+    .ai-dash-metrics {
+      display: flex; gap: 10px; flex-wrap: wrap;
+      background: white; border-radius: 10px; padding: 12px 14px;
+      border: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .ai-metric { flex: 1; min-width: 90px; text-align: center; }
+    .ai-metric-val { font-size: 18px; font-weight: 800; color: var(--text); }
+    .ai-metric-lbl { font-size: 9px; color: var(--text2); margin-top: 2px; font-weight: 500; text-transform: uppercase; letter-spacing: .5px; }
+    .ai-dash-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px; margin-bottom: 12px;
+    }
+    .ai-dash-card {
+      border-radius: 10px; padding: 12px 14px;
+      border-left: 4px solid;
+    }
+    .ai-dash-card.critical { background:#fff5f5; border-color:var(--red); }
+    .ai-dash-card.warning  { background:#fffbeb; border-color:var(--amber); }
+    .ai-dash-card.positive { background:#f0fdf8; border-color:var(--green); }
+    .ai-dash-card.info     { background:#eff6ff; border-color:var(--blue); }
+    .ai-dc-title { font-size:11px; font-weight:700; color:var(--text); margin-bottom:5px; }
+    .ai-dc-body  { font-size:10.5px; color:var(--text2); line-height:1.55; }
+    .ai-dash-summary { font-size: 11.5px; color: var(--text); line-height: 1.7; background: white; border-radius: 10px; padding: 14px 16px; border: 1px solid var(--border); margin-top: 10px; }
+    .ai-custom-row { border-top: 1px solid #d4eee4; }
+    .ai-custom-input {
+      width: 100%; padding: 10px 12px;
+      border: 1.5px solid var(--border); border-radius: 8px;
+      font-size: 11px; font-family: inherit; color: var(--text);
+      background: white; outline: none; resize: vertical;
+      min-height: 70px; line-height: 1.5; box-sizing: border-box;
+    }
+    .ai-dash-loading { text-align: center; padding: 24px 0; font-size: 11px; color: var(--text2); }
+    .ai-dash-loading .dots span { display:inline-block; width:7px; height:7px; border-radius:50%; background: var(--green); margin:0 3px; animation: dotBounce .9s infinite; }
+    .ai-dash-loading .dots span:nth-child(2){animation-delay:.15s}
+    .ai-dash-loading .dots span:nth-child(3){animation-delay:.3s}
+
+    /* Float button overrides */
+    #aiBtn {
+      position: fixed; bottom: 28px; right: 28px; z-index: 500;
+      display: flex; align-items: center; gap: 8px; padding: 12px 20px;
+      background: linear-gradient(135deg, #1D9E75 0%, #378ADD 100%);
+      color: #fff; font-size: 13px; font-weight: 700; border: none; border-radius: 50px; cursor: pointer;
+      box-shadow: 0 4px 18px rgba(29,158,117,.45); transition: transform .15s, box-shadow .15s; letter-spacing: .2px;
+    }
+    #aiBtn:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(29,158,117,.5); }
+    #aiBtn .ai-pulse { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: pulse 1.8s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.6); } 70% { box-shadow: 0 0 0 7px rgba(255,255,255,0); } 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } }
+    @keyframes dotBounce { 0%,60%,100% { transform: translateY(0); opacity:.6; } 30% { transform: translateY(-8px); opacity:1; } }
+
+    #aiPanel {
+      position: fixed; bottom: 0; right: 0; width: 440px; max-width: 100vw; max-height: 82vh;
+      background: var(--white); border-radius: 20px 20px 0 0; box-shadow: 0 -6px 40px rgba(0,0,0,.18);
+      z-index: 600; display: flex; flex-direction: column; transform: translateY(100%); transition: transform .35s cubic-bezier(.4,0,.2,1);
+    }
+    #aiPanel.open { transform: translateY(0); }
+    .ai-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; border-bottom: 1px solid var(--border); background: linear-gradient(135deg,#eaf3de,#dbeafe); border-radius: 20px 20px 0 0; }
+    .ai-panel-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--text); }
+    .ai-close { background: none; border: none; font-size: 18px; cursor: pointer; color: var(--text2); padding: 2px 6px; border-radius: 6px; }
+    .ai-close:hover { background: var(--border); }
+    .ai-scope { display: flex; gap: 6px; padding: 10px 16px 6px; flex-wrap: wrap; }
+    .scope-chip { padding: 4px 12px; border-radius: 20px; font-size: 10px; font-weight: 600; border: 1.5px solid var(--border); background: var(--white); cursor: pointer; color: var(--text2); transition: all .12s; white-space: nowrap; }
+    .scope-chip:hover { border-color: var(--green); color: var(--green-dark); }
+    .scope-chip.active { background: var(--green); border-color: var(--green); color: #fff; }
+    .ai-body { flex: 1; overflow-y: auto; padding: 12px 16px 20px; }
+    .ai-generate-btn { width: 100%; padding: 11px; background: linear-gradient(135deg,#1D9E75,#378ADD); color: #fff; border: none; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; margin-bottom: 14px; letter-spacing: .2px; }
+    .ai-generate-btn:disabled { opacity: .6; cursor: not-allowed; }
+    .ai-loading { display: none; text-align: center; padding: 24px 0; }
+    .ai-loading .dots span { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin: 0 3px; animation: dotBounce .9s infinite; }
+    .ai-loading .dots span:nth-child(2) { animation-delay: .15s; }
+    .ai-loading .dots span:nth-child(3) { animation-delay: .3s; }
+    .ai-insights { display: none; }
+    .insight-card { border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; border-left: 4px solid; }
+    .insight-card.critical  { background: #fff5f5; border-color: var(--red); }
+    .insight-card.warning   { background: #fffbeb; border-color: var(--amber); }
+    .insight-card.positive  { background: #f0fdf8; border-color: var(--green); }
+    .insight-card.info      { background: #eff6ff; border-color: var(--blue); }
+    .insight-title { font-size: 11px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .insight-body  { font-size: 10.5px; color: var(--text2); line-height: 1.55; }
+    .ai-key-section { background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+    .ai-key-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .ai-key-input { flex: 1; padding: 7px 10px; border: 1.5px solid var(--border); border-radius: 7px; font-size: 11px; font-family: monospace; color: var(--text); background: var(--white); outline: none; transition: border-color .15s; }
+    .ai-key-input.valid { border-color: var(--green); }
+    .ai-key-input.invalid { border-color: var(--red); }
+    .ai-key-save { padding: 7px 12px; border-radius: 7px; font-size: 10px; font-weight: 700; background: var(--green); color: #fff; border: none; cursor: pointer; }
+    .ai-key-save:disabled { opacity: .45; cursor: not-allowed; }
+    .ai-key-eye { padding: 7px 9px; border-radius: 7px; font-size: 12px; border: 1.5px solid var(--border); background: var(--white); cursor: pointer; }
+    .ai-key-status { font-size: 9.5px; color: var(--text2); min-height: 14px; }
+    .ai-key-status.ok  { color: var(--green-dark); }
+    .ai-key-status.err { color: var(--red-dark); }
+    .ai-model-row { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+    .ai-model-row label { font-size: 9.5px; font-weight: 600; color: var(--text2); white-space: nowrap; }
+    .ai-model-sel { flex:1; padding: 5px 8px; border-radius: 7px; font-size: 10px; border: 1.5px solid var(--border); background: var(--white); color: var(--text); outline: none; }
+    .ai-footer-note { font-size: 9.5px; color: var(--text2); text-align: center; margin-top: 6px; opacity: .7; }
+  </style>
+</head>
+
+<body>
+  <div class="shell">
+    <nav class="sidebar">
+      <div class="sidebar-logo">
+        <h1 id="sidebarTitle">Mechanical MIS</h1>
+        <p>Week 20–26 Apr 2026</p>
+      </div>
+
+      <div class="dept-selector">
+  <div class="dept-tabs">
+    <button class="dept-tab active" id="tab_mech" onclick="switchDepartment('mech')">Mechanical</button>
+    <button class="dept-tab" id="tab_elec" onclick="switchDepartment('elec')">Electrical</button>
+    <button class="dept-tab" id="tab_master" onclick="switchDepartment('master')">Master Sheet</button>
+  </div>
+</div>
+
+      <div class="nav-section">Overview</div>
+      <button class="nav-btn active" data-page="main">
+        <span class="nav-dot" style="background:#378ADD"></span>Portfolio Dashboard
+      </button>
+      <button class="import-btn" onclick="openModal()">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"></path></svg>
+        Import Excel
+      </button>
+      <div class="nav-section" id="navSiteSection" style="margin-top:8px">Sites</div>
+    </nav>
+
+    <div id="importModal">
+      <div class="modal-box">
+        <div class="modal-title">📥 Import Excel Data</div>
+        <div class="modal-sub">
+          Upload your MIS Excel file to auto-generate the dashboard.<br>
+          <strong>Format A (your MIS file):</strong> Multiple sheets, each sheet = one site.<br>
+          <strong>Format B (flat):</strong> Single sheet with columns: <strong>Site, Activity, Total Qty, Completed Qty</strong>
+        </div>
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById(&#39;fileInput&#39;).click()">
+          <svg width="36" height="36" fill="none" stroke="#6B7280" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"></path></svg>
+          <p><strong>Click to browse</strong> or drag &amp; drop here</p>
+          <p style="margin-top:4px;font-size:10px">.xlsx · .xls · .csv files supported</p>
+        </div>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+        <div class="format-hint">
+          <strong>💡 Auto-detects your file format:</strong><br>
+          • <strong>MIS multi-sheet</strong> (your file): Each sheet is a site. Reads Activity (col B), Total QTY (col D), Completed QTY (col E). Sub-rows A/B/C/D per digester are summed automatically.<br>
+          • <strong>Flat single-sheet:</strong> One sheet with a Site column + Activity + Target + Actual columns.
+        </div>
+        <div class="modal-status" id="importStatus"></div>
+        <div class="modal-btns">
+          <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+          <button class="btn-primary" id="applyBtn" disabled="" onclick="applyImport()">Apply &amp; Build Dashboard</button>
+        </div>
+      </div>
+    </div>
+
+    <main class="main" id="mainArea">
+    </main>
+
+  </div>
+
+  <script>
+    // ════════════════════════════════════════
+    // DATA CONFIGURATION
+    // ════════════════════════════════════════
+    let currentDept = 'mech';
+    let SITES = [];
+    let ACTS = {};
+    let HEATMAP_CATS = [];
+
+    const MECH_SITES = [
+      {key:'NAVSARII_2', label:'Navsari 2', pct:89.9, comp:21334, total:23727, bal:2393, totalAmt: "₹4.2 Cr"},
+      {key:'NAVSARI_1',  label:'Navsari 1', pct:36.4, comp:8540,  total:23454, bal:14914, totalAmt: "₹3.8 Cr"},
+      {key:'Vijayawada', label:'Vijayawada', pct:89.3, comp:20302, total:22735, bal:2433, totalAmt: "₹5.1 Cr"},
+      {key:'RajaMundry_2',label:'RajaMundry 2', pct:67.6, comp:16087, total:23800, bal:7713, totalAmt: "₹4.5 Cr"},
+      {key:'Rajamundry_1',label:'Rajamundry 1', pct:24.2, comp:6857,  total:28291, bal:21433, totalAmt: "₹3.2 Cr"},
+      {key:'Yavatmal',   label:'Yavatmal', pct:9.8,  comp:2495,  total:25339, bal:22844, totalAmt: "₹2.9 Cr"},
+      {key:'Ambedkar',   label:'Ambedkar', pct:8.6,  comp:1606,  total:18661, bal:17055, totalAmt: "₹2.5 Cr"},
+    ];
+
+    const MECH_ACTS = {
+      NAVSARII_2: [
+        { a: "Nozzle Extension (All Digesters)", t: 2136, c: 1556 },
+        { a: "Heating Coil & Welding NDT", t: 4115, c: 4115 },
+        { a: "Process Piping Fabrication", t: 12500, c: 11294 },
+        { a: "Process Piping Erection", t: 1100, c: 1041 },
+        { a: "Fire Fighting", t: 1200, c: 1200 },
+        { a: "BU Piping", t: 1000, c: 750 },
+        { a: "Hot Water Line", t: 500, c: 500 },
+        { a: "Air Line", t: 300, c: 300 },
+        { a: "Flare Line HDPE", t: 300, c: 0 },
+        { a: "Cascade Tubing", t: 270, c: 270 },
+        { a: "Water Line", t: 150, c: 150 },
+        { a: "Mech Platform (Walkway)", t: 60, c: 48 },
+        { a: "Cascade", t: 27, c: 15 },
+        { a: "Submerged Agitator", t: 17, c: 17 },
+        { a: "Long Shaft Agitator", t: 15, c: 15 },
+        { a: "Mech Platform (Stairs)", t: 12, c: 12 },
+        { a: "Mech Platform (Connectors)", t: 9, c: 9 },
+        { a: "Blowers", t: 7, c: 2 },
+        { a: "Common Conveyor", t: 7, c: 0 },
+        { a: "Digester Balloon", t: 5, c: 3 },
+        { a: "STHE", t: 5, c: 5 },
+        { a: "Digestor Hydrotest", t: 5, c: 5 },
+        { a: "Feed Preparation", t: 4, c: 0 },
+      ],
+      NAVSARI_1: [
+        { a: "Process Piping Fabrication", t: 11000, c: 3728 },
+        { a: "Heating Coil & Welding NDT", t: 4115, c: 3046 },
+        { a: "Nozzle Extension", t: 2036, c: 0 },
+        { a: "Process Piping Erection", t: 1100, c: 366 },
+        { a: "Fire Fighting", t: 1400, c: 210 },
+        { a: "Hot Water Line", t: 500, c: 104 },
+        { a: "Cascade Tubing", t: 270, c: 0 },
+        { a: "Air Line", t: 300, c: 0 },
+        { a: "Water Line", t: 150, c: 0 },
+        { a: "HDPE", t: 100, c: 100 },
+        { a: "Mech Platform (Walkway)", t: 60, c: 0 },
+        { a: "Cascade", t: 27, c: 0 },
+        { a: "Submerged Agitator", t: 15, c: 11 },
+        { a: "Long Shaft Agitator", t: 15, c: 15 },
+        { a: "Mech Platform (Stairs)", t: 12, c: 0 },
+        { a: "Mech Platform (Connectors)", t: 9, c: 0 },
+        { a: "Blowers", t: 7, c: 0 },
+        { a: "LP Compressor", t: 4, c: 2 },
+        { a: "Digester Balloon", t: 5, c: 1 },
+        { a: "HP Compressor", t: 3, c: 2 },
+        { a: "Digestor Hydrotest", t: 5, c: 0 },
+        { a: "Feed Preparation", t: 4, c: 0 },
+      ],
+      Vijayawada: [
+        { a: "Process Piping", t: 11200, c: 11156 },
+        { a: "Heating Coil & Welding NDT", t: 4115, c: 4115 },
+        { a: "Nozzle Extension (All Digesters)", t: 1780, c: 1780 },
+        { a: "Process Piping Erection", t: 1200, c: 1140 },
+        { a: "Fire Fighting", t: 1300, c: 1300 },
+        { a: "Hot Water Equipment/Line", t: 550, c: 550 },
+        { a: "Hot Water Line Insulation", t: 550, c: 342 },
+        { a: "RBG Header", t: 400, c: 400 },
+        { a: "Water Line Piping", t: 350, c: 299 },
+        { a: "Flare Line & HDPE", t: 250, c: 250 },
+        { a: "Air Line Piping", t: 300, c: 0 },
+        { a: "Cascade Tubing", t: 300, c: 300 },
+        { a: "Core Cuts", t: 52, c: 52 },
+        { a: "Cascade", t: 27, c: 27 },
+        { a: "Submerged Agitator", t: 17, c: 17 },
+        { a: "Long Shaft Agitator", t: 15, c: 15 },
+        { a: "Mech Platform (Stairs)", t: 12, c: 6 },
+        { a: "Blowers", t: 7, c: 3 },
+        { a: "Common Conveyor", t: 7, c: 2 },
+        { a: "Digester Balloon", t: 5, c: 2 },
+        { a: "Digestor Hydrotest", t: 5, c: 4 },
+      ],
+      RajaMundry_2: [
+        { a: "Process Piping Fabrication", t: 11200, c: 8322 },
+        { a: "Heating Coil & Welding NDT", t: 4115, c: 823 },
+        { a: "Nozzle Extension (All Digesters)", t: 2574, c: 2574 },
+        { a: "BU Piping", t: 1280, c: 1280 },
+        { a: "Process Piping Erection", t: 1130, c: 846 },
+        { a: "Fire Fighting", t: 1100, c: 917 },
+        { a: "HDPE Line", t: 450, c: 306 },
+        { a: "Hot Water Line", t: 400, c: 380 },
+        { a: "H2S Piping", t: 380, c: 54 },
+        { a: "Air Line", t: 300, c: 234 },
+        { a: "Cascade Tubing", t: 300, c: 300 },
+        { a: "Raw Water Line", t: 200, c: 200 },
+        { a: "HPC Piping", t: 200, c: 200 },
+        { a: "Mech Platform (Winch)", t: 15, c: 6.8 },
+        { a: "Long Shaft Agitator", t: 15, c: 15 },
+        { a: "Submerged Agitator", t: 17, c: 17 },
+        { a: "Cascade", t: 27, c: 27 },
+        { a: "Mech Platform (Stairs)", t: 8.3, c: 8.3 },
+        { a: "Mech Platform (Connectors)", t: 7, c: 7 },
+        { a: "Blowers", t: 7, c: 3 },
+        { a: "Digester Balloon", t: 5, c: 3 },
+        { a: "Digestor Hydrotest", t: 5, c: 4 },
+      ],
+      Rajamundry_1: [
+        { a: "Process Piping Fabrication", t: 11200, c: 887 },
+        { a: "Heating Coil Erection NDT", t: 4115, c: 0 },
+        { a: "BU & HPC Piping", t: 2600, c: 60 },
+        { a: "Nozzle Extension (All Digesters)", t: 1620, c: 1620 },
+        { a: "Process Piping Erection", t: 1100, c: 390 },
+        { a: "HDPE Liner", t: 525, c: 105 },
+        { a: "Fire Fighting", t: 1100, c: 18 },
+        { a: "Raw Water Line", t: 200, c: 0 },
+        { a: "Hot Water Line", t: 400, c: 24 },
+        { a: "Air Line", t: 300, c: 0 },
+        { a: "Mech Platform (Walkway)", t: 60, c: 0 },
+        { a: "Cascade", t: 18, c: 0 },
+        { a: "Long Shaft Agitator", t: 15, c: 15 },
+        { a: "Submerged Agitator", t: 17, c: 13 },
+        { a: "Paddle Agitator", t: 6, c: 0 },
+        { a: "Mech Platform (Stairs)", t: 12, c: 0 },
+        { a: "Mech Platform (Connectors)", t: 9, c: 0 },
+        { a: "LP Compressor", t: 4, c: 1 },
+        { a: "Digester Balloon", t: 5, c: 1 },
+        { a: "HP Compressor", t: 4, c: 0 },
+        { a: "Digestor Hydrotest", t: 5, c: 3 },
+        { a: "Feed Preparation", t: 4, c: 0 },
+      ],
+      Yavatmal: [
+        { a: "Process Piping Fabrication", t: 11200, c: 460 },
+        { a: "Heating Coil Erection NDT", t: 4115, c: 0 },
+        { a: "Nozzle Extension (All Digesters)", t: 1780, c: 1141 },
+        { a: "Process Piping Erection", t: 1130, c: 22 },
+        { a: "Fire Fighting", t: 1100, c: 0 },
+        { a: "Raw Water Line", t: 200, c: 0 },
+        { a: "Hot Water Line", t: 400, c: 0 },
+        { a: "Air Line", t: 300, c: 0 },
+        { a: "HDPE Line", t: 300, c: 0 },
+        { a: "Mech Platform (Walkway)", t: 60, c: 0 },
+        { a: "Cascade", t: 27, c: 0 },
+        { a: "Long Shaft Agitator", t: 15, c: 9 },
+        { a: "Paddle Agitator", t: 15, c: 0 },
+        { a: "Submerged Agitator", t: 2, c: 2 },
+        { a: "Mech Platform (Stairs)", t: 12, c: 0 },
+        { a: "Mech Platform (Connectors)", t: 9, c: 0 },
+        { a: "Blowers", t: 6, c: 0 },
+        { a: "Digester Balloon", t: 5, c: 0 },
+        { a: "Digestor Hydrotest", t: 5, c: 3 },
+        { a: "Feed Preparation", t: 4, c: 0 },
+      ],
+      Ambedkar: [
+        { a: "Process Piping", t: 12000, c: 0 },
+        { a: "Nozzle Extension / Digestors", t: 3709, c: 1442 },
+        { a: "Heating Coil & Welding NDT", t: 2708, c: 618 },
+        { a: "Fire Fighting", t: 1300, c: 0 },
+        { a: "Hot Water Line", t: 500, c: 0 },
+        { a: "HDPE Liner", t: 530, c: 98 },
+        { a: "Air Line", t: 300, c: 50 },
+        { a: "Raw Water Line", t: 150, c: 0 },
+        { a: "Long Shaft Agitator", t: 12, c: 7 },
+        { a: "Mech Platform (Stairs)", t: 12, c: 0 },
+        { a: "Mech Platform (Connectors)", t: 12, c: 0 },
+        { a: "Submerged Agitator", t: 5, c: 0 },
+        { a: "Digester Balloon", t: 5, c: 0 },
+        { a: "Digestor Hydrotest", t: 5, c: 2 },
+        { a: "Feed Preparation", t: 4, c: 0 },
+        { a: "Blowers", t: 5, c: 0 },
+        { a: "Cascade", t: 24, c: 0 },
+      ],
+    };
+
+    const MECH_HEATMAP = [
+      { n: 'Process Piping', v: [90, 34, 100, 74, 8, 4, 0] },
+      { n: 'Heating Coil NDT', v: [100, 74, 100, 20, 0, 0, 23] },
+      { n: 'Fire Fighting', v: [100, 15, 100, 83, 2, 0, 0] },
+      { n: 'Nozzle Extension', v: [73, 0, 100, 100, 100, 64, 39] },
+      { n: 'Digestor Hydrotest', v: [100, 0, 80, 80, 60, 60, 40] },
+      { n: 'Mech Platform', v: [100, 0, 83, 85, 0, 0, 0] },
+      { n: 'Agitators', v: [100, 87, 100, 100, 71, 55, 29] },
+      { n: 'Piping Lines', v: [100, 21, 84, 82, 6, 0, 12] },
+      { n: 'Digester Balloon', v: [60, 20, 40, 60, 20, 0, 0] },
+    ];
+
+    // ── REAL EXCEL CONFIGURED ELECTRICAL DATA DATA SETS ──
+    let ELEC_SITES = [
+      {key:'RajaMundry_2',label:'RajaMundry 2', pct:94.6, comp:127476, total:134780, bal:7304, totalAmt: "₹3.2 Cr"},
+      {key:'NAVSARII_2', label:'Navsari 2', pct:87.9, comp:110922, total:126178, bal:15256, totalAmt: "₹3.1 Cr"},
+      {key:'Vijayawada', label:'Vijayawada', pct:87.6, comp:109882, total:125487, bal:15605, totalAmt: "₹3.9 Cr"},
+      {key:'Rajamundry_1',label:'Rajamundry 1', pct:20.8, comp:27114, total:130181, bal:103067, totalAmt: "₹2.4 Cr"},
+      {key:'NAVSARI_1',  label:'Navsari 1', pct:13.9, comp:17479,  total:125547, bal:108068, totalAmt: "₹2.8 Cr"},
+      {key:'Ambedkar',   label:'Ambedkar', pct:13.2,  comp:16923,  total:128481, bal:111558, totalAmt: "₹1.8 Cr"},
+      {key:'Yavatmal',   label:'Yavatmal', pct:7.0,   comp:8694,   total:124780, bal:116086, totalAmt: "₹2.1 Cr"}
+    ];
+
+    let ELEC_ACTS = {
+      RajaMundry_2: [
+        { a: "Cable Laying", t: 79465, c: 74065 },
+        { a: "Cable Trays & Supports", t: 37996, c: 37442 },
+        { a: "Earthing & Grounding", t: 9355, c: 8746 },
+        { a: "Cable Trenching", t: 3330, c: 3240 },
+        { a: "Glanding & Termination", t: 2957, c: 2442 },
+        { a: "Equipment & Panels", t: 1232, c: 1232 },
+        { a: "Other Electrical", t: 289, c: 153 },
+        { a: "Lighting Systems", t: 156, c: 156 }
+      ],
+      NAVSARII_2: [
+        { a: "Cable Laying", t: 78334, c: 68734 },
+        { a: "Cable Trays & Supports", t: 30780, c: 27361 },
+        { a: "Earthing & Grounding", t: 9355, c: 8146 },
+        { a: "Cable Trenching", t: 3330, c: 3330 },
+        { a: "Glanding & Termination", t: 2673, c: 2038 },
+        { a: "Equipment & Panels", t: 1267, c: 1028 },
+        { a: "Other Electrical", t: 286, c: 156 },
+        { a: "Lighting Systems", t: 153, c: 129 }
+      ],
+      Vijayawada: [
+        { a: "Cable Laying", t: 79990, c: 68674 },
+        { a: "Cable Trays & Supports", t: 26996, c: 24965 },
+        { a: "Earthing & Grounding", t: 9355, c: 8096 },
+        { a: "Cable Trenching", t: 4454, c: 4400 },
+        { a: "Glanding & Termination", t: 2817, c: 2060 },
+        { a: "Equipment & Panels", t: 1434, c: 1432 },
+        { a: "Other Electrical", t: 301, c: 163 },
+        { a: "Lighting Systems", t: 140, c: 92 }
+      ],
+      Rajamundry_1: [
+        { a: "Cable Laying", t: 78875, c: 10823 },
+        { a: "Cable Trays & Supports", t: 33996, c: 10070 },
+        { a: "Earthing & Grounding", t: 9355, c: 3140 },
+        { a: "Cable Trenching", t: 3330, c: 1600 },
+        { a: "Equipment & Panels", t: 1232, c: 1164 },
+        { a: "Glanding & Termination", t: 2951, c: 217 },
+        { a: "Other Electrical", t: 286, c: 55 },
+        { a: "Lighting Systems", t: 156, c: 45 }
+      ],
+      NAVSARI_1: [
+        { a: "Equipment & Panels", t: 1235, c: 1155 },
+        { a: "Cable Laying", t: 77744, c: 8803 },
+        { a: "Cable Trays & Supports", t: 30780, c: 5405 },
+        { a: "Earthing & Grounding", t: 9355, c: 1420 },
+        { a: "Cable Trenching", t: 3330, c: 500 },
+        { a: "Lighting Systems", t: 153, c: 42 },
+        { a: "Other Electrical", t: 283, c: 39 },
+        { a: "Glanding & Termination", t: 2667, c: 115 }
+      ],
+      Ambedkar: [
+        { a: "Equipment & Panels", t: 1244, c: 1142 },
+        { a: "Cable Trays & Supports", t: 28196, c: 8780 },
+        { a: "Cable Laying", t: 82665, c: 5332 },
+        { a: "Cable Trenching", t: 3330, c: 1200 },
+        { a: "Earthing & Grounding", t: 9355, c: 400 },
+        { a: "Glanding & Termination", t: 3237, c: 66 },
+        { a: "Other Electrical", t: 289, c: 3 },
+        { a: "Lighting Systems", t: 165, c: 0 }
+      ],
+      Yavatmal: [
+        { a: "Equipment & Panels", t: 1232, c: 1141 },
+        { a: "Cable Trays & Supports", t: 27996, c: 2935 },
+        { a: "Cable Laying", t: 79465, c: 2780 },
+        { a: "Cable Trenching", t: 3330, c: 1050 },
+        { a: "Earthing & Grounding", t: 9355, c: 718 },
+        { a: "Glanding & Termination", t: 2957, c: 54 },
+        { a: "Lighting Systems", t: 156, c: 10 },
+        { a: "Other Electrical", t: 289, c: 6 }
+      ]
+    };
+
+    const ELEC_HEATMAP = [
+      { n: 'Cable Laying', v: [93.2, 87.7, 85.9, 13.7, 11.3, 6.5, 3.5] },
+      { n: 'Cable Trays & Supports', v: [98.5, 88.9, 92.5, 29.6, 17.6, 31.1, 10.5] },
+      { n: 'Cable Trenching', v: [97.3, 100.0, 98.8, 48.0, 15.0, 36.0, 31.5] },
+      { n: 'Earthing & Grounding', v: [93.5, 87.1, 86.5, 33.6, 15.2, 4.3, 7.7] },
+      { n: 'Equipment & Panels', v: [100.0, 81.1, 99.9, 94.5, 93.5, 91.8, 92.6] },
+      { n: 'Glanding & Termination', v: [82.6, 76.2, 73.1, 7.4, 4.3, 2.0, 1.8] },
+      { n: 'Lighting Systems', v: [100.0, 84.3, 65.7, 28.8, 27.5, 0.0, 6.4] },
+      { n: 'Other Electrical', v: [52.9, 54.5, 54.2, 19.2, 13.8, 1.0, 2.1] }
+    ];
+
+    function syncGlobalPointers() {
+      if (currentDept === 'mech') {
+        SITES = MECH_SITES;
+        ACTS = MECH_ACTS;
+        HEATMAP_CATS = MECH_HEATMAP;
+        document.getElementById('sidebarTitle').textContent = "Mechanical MIS";
+      } else {
+        SITES = ELEC_SITES;
+        ACTS = ELEC_ACTS;
+        HEATMAP_CATS = ELEC_HEATMAP;
+        document.getElementById('sidebarTitle').textContent = "Electrical MIS";
+      }
+    }
+
+function switchDepartment(dept) {
+  if (currentDept === dept) return;
+  currentDept = dept;
+  
+  document.getElementById('tab_mech').classList.toggle('active', dept === 'mech');
+  document.getElementById('tab_elec').classList.toggle('active', dept === 'elec');
+  document.getElementById('tab_master').classList.toggle('active', dept === 'master');
+  
+  Object.keys(Chart.instances || {}).forEach(id => {
+    try { Chart.instances[id].destroy(); } catch(e){}
+  });
+  ['m_bar','m_stack'].forEach(id => { try { Chart.getChart(id)?.destroy(); } catch(e){} });
+  done.clear();
+  
+  const siteSection = document.getElementById('navSiteSection');
+  const portfolioBtn = document.querySelector('.nav-btn[data-page="main"]');
+  
+  if (dept === 'master') {
+    // Hide standard site lists & overview button when looking at the portfolio Master view
+    if (siteSection) siteSection.style.display = 'none';
+    if (portfolioBtn) portfolioBtn.style.display = 'none';
+    sidebar.querySelectorAll('.nav-btn:not([data-page="main"])').forEach(b => b.style.display = 'none');
+    
+    switchPage('master');
+  } else {
+    // Show structural selectors back when returning to operational sheets
+    if (siteSection) siteSection.style.display = 'block';
+    if (portfolioBtn) portfolioBtn.style.display = 'flex';
+    
+    syncGlobalPointers();
+    rebuildStructuralUI();
+  }
+} 
+
+// ════════════════════════════════════════
+    // HELPERS
+    // ════════════════════════════════════════
+    function rag(p) { return p >= 70 ? 'g' : p >= 30 ? 'a' : 'r' }
+    function ragCol(p) { return p >= 70 ? '#1D9E75' : p >= 30 ? '#EF9F27' : '#E24B4A' }
+    function ragTxt(p) { return p >= 70 ? 'On Track' : p >= 30 ? 'Monitor' : 'Escalate' }
+    function fmt(v) { if (v >= 1000) return (v / 1000).toFixed(1) + 'k'; return v.toLocaleString() }
+
+    // ════════════════════════════════════════
+    // GAUGE
+    // ════════════════════════════════════════
+    function gaugeCanvasTag(key) {
+      return `<canvas id="gauge_${key}"></canvas>`;
+    }
+
+    function drawGauge(canvasId, pct) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      const cx = W / 2, cy = H - 12;
+      const R = 68, lw = 15;
+      const col = ragCol(pct);
+
+      ctx.clearRect(0, 0, W, H);
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, Math.PI, 0, false);
+      ctx.strokeStyle = '#E5E7EB';
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      const fillEndAngle = Math.PI + (pct / 100) * Math.PI;
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, Math.PI, fillEndAngle, false);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      const needleAngle = Math.PI + (pct / 100) * Math.PI;
+      const nOutX = cx + Math.cos(needleAngle) * (R - 2);
+      const nOutY = cy + Math.sin(needleAngle) * (R - 2);
+      const nInX = cx + Math.cos(needleAngle) * (R - lw + 2);
+      const nInY = cy + Math.sin(needleAngle) * (R - lw + 2);
+
+      ctx.beginPath();
+      ctx.moveTo(nInX, nInY);
+      ctx.lineTo(nOutX, nOutY);
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      ctx.fillStyle = col;
+      ctx.font = 'bold 22px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(pct + '%', cx, cy - 25);
+    }
+
+    // ════════════════════════════════════════
+    // BUILD MAIN PAGE
+    // ════════════════════════════════════════
+    let sortOrder = 'desc';
+
+    function getSortedSites() {
+      return [...SITES].sort((a, b) => sortOrder === 'desc' ? b.pct - a.pct : a.pct - b.pct);
+    }
+
+    function toggleSort(order) {
+      if (sortOrder === order) return;
+      sortOrder = order;
+      document.querySelectorAll('.sort-btn').forEach(b => {
+        b.classList.toggle('sort-active', b.dataset.order === order);
+      });
+      const sorted = getSortedSites();
+      const ragCards = sorted.map(s => `
+        <div class="rag-card ${rag(s.pct)}" onclick="switchPage('${s.key}')" style="cursor:pointer">
+          <div class="rag-site">${s.label}</div>
+          <div class="rag-pct">${s.pct}%</div>
+          <div class="rag-bar-bg"><div class="rag-bar-fill" style="width:${s.pct}%"></div></div>
+          <div class="rag-status">${ragTxt(s.pct)}</div>
+        </div>`).join('');
+      document.getElementById('ragCardGrid').innerHTML = ragCards;
+      updateStackChart(sorted);
+    }
+
+    function updateStackChart(sorted) {
+      const existing = Chart.getChart('m_stack');
+      if (existing) {
+        existing.data.labels = sorted.map(s => s.label);
+        existing.data.datasets[0].data = sorted.map(s => s.comp);
+        existing.data.datasets[1].data = sorted.map(s => s.bal);
+        existing.update();
+      }
+    }
+
+
+function buildMasterSheet(){
+
+const topSites=[...SITES]
+.sort((a,b)=>b.pct-a.pct)
+.slice(0,3);
+
+const riskSites=[...SITES]
+.sort((a,b)=>a.pct-b.pct)
+.slice(0,3);
+
+const totalComp=SITES.reduce((s,x)=>s+x.comp,0);
+const total=SITES.reduce((s,x)=>s+x.total,0);
+
+const overall =
+total>0
+? ((totalComp/total)*100).toFixed(1)
+: 0;
+
+return `
+<div class="pg-header">
+   <div>
+      <div class="pg-title">
+      Executive Master Sheet
+      </div>
+
+      <div class="pg-meta">
+      Business intelligence across all sites
+      </div>
+   </div>
+
+   <span class="badge ${rag(overall)}">
+   ${overall}% Portfolio Health
+   </span>
+</div>
+
+<div class="g4">
+
+<div class="kpi ok">
+<div class="kpi-lbl">
+Portfolio Progress
+</div>
+<div class="kpi-val">
+${overall}%
+</div>
+<div class="kpi-sub">
+Overall completion
+</div>
+</div>
+
+<div class="kpi info">
+<div class="kpi-lbl">
+Sites On Track
+</div>
+<div class="kpi-val">
+${SITES.filter(x=>x.pct>=70).length}
+</div>
+<div class="kpi-sub">
+Healthy projects
+</div>
+</div>
+
+<div class="kpi warn">
+<div class="kpi-lbl">
+At Risk Sites
+</div>
+<div class="kpi-val">
+${SITES.filter(x=>x.pct<30).length}
+</div>
+<div class="kpi-sub">
+Escalation required
+</div>
+</div>
+
+<div class="kpi">
+<div class="kpi-lbl">
+Execution Volume
+</div>
+<div class="kpi-val">
+${fmt(totalComp)}
+</div>
+<div class="kpi-sub">
+Completed qty
+</div>
+</div>
+
+</div>
+
+
+<div class="g2">
+
+<div class="card">
+<div class="card-title">
+🏆 Top Performers
+</div>
+
+${topSites.map(x=>`
+<div style="
+padding:12px;
+border-bottom:1px solid #eee">
+
+<b>${x.label}</b><br>
+
+${((x.comp/x.total)*100).toFixed(1)}% complete
+
+<div class="rag-bar-bg">
+<div class="rag-bar-fill"
+style="width:${((x.comp/x.total)*100)}%">
+</div>
+</div>
+
+</div>
+`).join("")}
+
+</div>
+
+<div class="card">
+
+<div class="card-title">
+⚠ Critical Attention
+</div>
+
+${riskSites.map(x=>`
+<div style="
+padding:12px;
+border-bottom:1px solid #eee">
+
+<b>${x.label}</b><br>
+
+Only ${((x.comp/x.total)*100).toFixed(1)}% complete
+
+<div style="
+font-size:11px;
+color:#E24B4A;
+margin-top:4px">
+
+Balance:
+${fmt(x.bal)}
+
+</div>
+
+</div>
+`).join("")}
+
+</div>
+
+</div>
+
+
+<div class="card">
+
+<div class="card-title">
+Master Site Sheet
+</div>
+
+<div class="act-scroll">
+
+<table class="act"
+id="masterTable">
+
+<thead>
+
+<tr>
+
+<th>Site</th>
+<th>Total</th>
+<th>Done</th>
+<th>Balance</th>
+<th>%</th>
+
+</tr>
+
+</thead>
+
+<tbody>
+
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<div class="ai-dash-section">
+
+<div class="ai-dash-header">
+
+<div class="ai-dash-title">
+
+✦ Business Insights
+
+</div>
+
+<button
+class="ai-dash-btn"
+onclick="
+generatePageInsights(
+'master',
+this
+)">
+
+Generate
+
+</button>
+
+</div>
+
+<div
+class="ai-dash-body"
+id="aiDashBody_master">
+
+<div class="
+ai-dash-placeholder">
+
+Generate executive insights:
+
+• top risks  
+• delayed sites
+• forecast  
+• manpower concerns  
+• completion prediction  
+
+</div>
+
+</div>
+
+</div>
+`;
+}
+    function buildMain(avgPct, totalComp, totalBal) {
+      if (avgPct === undefined) {
+        const totalCompRaw = SITES.reduce((s, x) => s + x.comp, 0);
+        const totalAllRaw = SITES.reduce((s, x) => s + x.total, 0);
+        avgPct = totalAllRaw > 0 ? (totalCompRaw / totalAllRaw * 100).toFixed(1) : 0;
+        totalComp = totalCompRaw;
+        totalBal = SITES.reduce((s, x) => s + x.bal, 0);
+      }
+
+      const compFmt = totalComp >= 1000 ? (totalComp/1000).toFixed(1)+'k' : totalComp;
+      const balFmt  = totalBal  >= 1000 ? (totalBal /1000).toFixed(1)+'k' : totalBal;
+      sortOrder = 'desc'; 
+      const sorted = getSortedSites();
+      const ragCards = sorted.map(s => `
+        <div class="rag-card ${rag(s.pct)}" onclick="switchPage('${s.key}')" style="cursor:pointer">
+          <div class="rag-site">${s.label}</div>
+          <div class="rag-pct">${s.pct}%</div>
+          <div class="rag-bar-bg"><div class="rag-bar-fill" style="width:${s.pct}%"></div></div>
+          <div class="rag-status">${ragTxt(s.pct)}</div>
+        </div>`).join('');
+
+      return `
+  <div class="pg-header">
+    <div><div class="pg-title">Portfolio Dashboard</div><div class="pg-meta">${currentDept === 'mech' ? 'Mechanical' : 'Electrical'} MIS &nbsp;·&nbsp; ${SITES.length} Sites</div></div>
+    <span class="badge a">Portfolio: ${avgPct}% complete</span>
+  </div>
+
+  <div class="g3" style="margin-bottom:16px">
+    <div class="kpi ok"><div class="kpi-lbl">Overall Progress</div><div class="kpi-val">${avgPct}%</div><div class="kpi-sub">Across all ${SITES.length} sites</div></div>
+    <div class="kpi ok"><div class="kpi-lbl">Total Executed</div><div class="kpi-val">${compFmt}</div><div class="kpi-sub">Units completed</div></div>
+    <div class="kpi warn"><div class="kpi-lbl">Balance Remaining</div><div class="kpi-val">${balFmt}</div><div class="kpi-sub">Units pending</div></div>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+    <div class="sec" style="margin-bottom:0">RAG Status — Plant Completion</div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <span style="font-size:10px;color:var(--text2);font-weight:500">Sort:</span>
+      <button class="sort-btn sort-active" data-order="desc" onclick="toggleSort('desc')" title="Highest % first">
+        ↓ Descending
+      </button>
+      <button class="sort-btn" data-order="asc" onclick="toggleSort('asc')" title="Lowest % first">
+        ↑ Ascending
+      </button>
+    </div>
+  </div>
+  <div class="g7" id="ragCardGrid">${ragCards}</div>
+
+  <div class="g2">
+    <div class="card"><div class="card-title">Sites ranked by progress % (descending)</div><div style="position:relative;height:230px"><canvas id="m_bar"></canvas></div></div>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div class="card-title" style="margin-bottom:0">Completed vs balance volume</div>
+        <div style="display:flex;gap:5px">
+          <button class="sort-btn sort-active" data-order="desc" onclick="toggleSort('desc')" title="Highest % first" style="font-size:9px;padding:3px 8px">↓ Desc</button>
+          <button class="sort-btn" data-order="asc" onclick="toggleSort('asc')" title="Lowest % first" style="font-size:9px;padding:3px 8px">↑ Asc</button>
+        </div>
+      </div>
+      <div class="leg"><span><span class="ld" style="background:#1D9E75"></span>Completed</span><span><span class="ld" style="background:#F09595"></span>Balance</span></div>
+      <div style="position:relative;height:210px"><canvas id="m_stack"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">% completed by activity category — all sites (RAG heatmap)</div>
+    <div class="card-collapsible" style="overflow-x:auto"><table class="hm" id="hmTbl"></table></div>
+  </div>
+
+  <div class="ai-dash-section" id="aiDash_main">
+    <div class="ai-dash-header">
+      <div class="ai-dash-title">✦ AI Portfolio Analysis</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select class="ai-dash-scope" id="aiScope_main" onchange="toggleCustomRow('main',this.value)">
+          <option value="overview">Overview & Health</option>
+          <option value="risk">Risk Assessment</option>
+          <option value="actions">Action Items</option>
+          <option value="forecast">Completion Forecast</option>
+          <option value="custom">✏️ Custom Prompt</option>
+        </select>
+        <button class="ai-dash-btn" onclick="generatePageInsights('main',this)">✦ Generate</button>
+      </div>
+    </div>
+    <div class="ai-custom-row" id="aiCustomRow_main" style="display:none;padding:10px 18px 0">
+      <textarea class="ai-custom-input" id="aiCustom_main" placeholder="Ask anything… e.g. 'Which sites need urgent escalation?'"></textarea>
+    </div>
+    <div class="ai-dash-body" id="aiDashBody_main">
+      <div class="ai-dash-placeholder">Click <strong>✦ Generate</strong> to get AI-powered portfolio analysis — risk flags, top performers, laggards &amp; recommended actions.<br><span style="font-size:10px;opacity:.7">Tip: Select ✏️ Custom Prompt for a free-form question about your data.</span></div>
+    </div>
+  </div>`;
+    }
+
+    // ════════════════════════════════════════
+    // BUILD SITE PAGE
+    // ════════════════════════════════════════
+    function buildSite(sm) {
+      if(!sm) return '';
+      const p = sm.pct, cls = rag(p), col = ragCol(p);
+      const lag = (100 - p).toFixed(1);
+      const acts = (ACTS[sm.key] || []).filter(a => a.t > 0).sort((x, y) => y.t - x.t);
+      const totalA = acts.length, doneA = acts.filter(a => a.c >= a.t).length;
+      const banner = p < 30
+        ? `<div class="warn-banner r">⚠️ CRITICAL — Only ${p}% complete. Immediate escalation required.</div>`
+        : p < 50 ? `<div class="warn-banner a">⚠️ BEHIND SCHEDULE — ${p}% complete. Close monitoring needed.</div>` : '';
+
+      const rows = acts.map((a, i) => {
+        const ap = Math.min(100, Math.round(a.c / a.t * 100));
+        const wc = ap; 
+        return `<tr>
+          <td style="max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.a}</td>
+          <td class="num">${a.t.toLocaleString()}</td>
+          <td class="num">${a.c.toLocaleString()}</td>
+          <td style="padding:6px 10px">
+            <div class="bar-wrap">
+              <div class="bar-bg">
+                <div class="bar-fill" style="--bar-w:${wc}%;width:${wc}%;background:${ragCol(ap)};animation-delay:${i * 35}ms"></div>
+              </div>
+            </div>
+          </td>
+          <td style="padding:6px 8px"><span class="ptag ${rag(ap)}">${ap}%</span></td>
+        </tr>`;
+      }).join('');
+
+      return `
+      <div class="pg-header">
+        <div><div class="pg-title">${sm.label}</div><div class="pg-meta">Site Detail &nbsp;·&nbsp; Live Progress Tracker</div></div>
+        <span class="badge ${cls}">${ragTxt(p)} &nbsp;·&nbsp; ${p}%</span>
+      </div>
+      ${banner}
+
+      <div class="site-top">
+        <div class="gauge-box">
+          ${gaugeCanvasTag(sm.key)}
+          <div style="font-size:10px;color:var(--text2);text-align:center;margin-top:4px">Target: 100%</div>
+        </div>
+        <div>
+          <div class="g4" style="margin-bottom:0">
+            <div class="kpi info">
+              <div class="kpi-lbl">Project Value</div>
+              <div class="kpi-val">${sm.totalAmt || '—'}</div>
+              <div class="kpi-sub">Budgeted Amount</div>
+            </div>
+            <div class="kpi ok"><div class="kpi-lbl">Completed</div><div class="kpi-val" style="color:var(--green)">${fmt(sm.comp)}</div><div class="kpi-sub">Actual done</div></div>
+            <div class="kpi warn"><div class="kpi-lbl">Balance</div><div class="kpi-val" style="color:var(--red)">${fmt(sm.bal)}</div><div class="kpi-sub">Remaining</div></div>
+            <div class="kpi ${cls === 'r' ? 'warn' : cls === 'a' ? '' : 'ok'}"><div class="kpi-lbl">Lag %</div><div class="kpi-val" style="color:${col}">${lag}%</div><div class="kpi-sub">Behind 100%</div></div>
+            <div class="kpi"><div class="kpi-lbl">Activities</div><div class="kpi-val">${totalA}</div><div class="kpi-sub">Total line items</div></div>
+            <div class="kpi ok"><div class="kpi-lbl">Completed</div><div class="kpi-val" style="color:var(--green)">${doneA}</div><div class="kpi-sub">100% done</div></div>
+            <div class="kpi warn"><div class="kpi-lbl">Pending</div><div class="kpi-val" style="color:var(--red)">${totalA - doneA}</div><div class="kpi-sub">Not complete</div></div>
+            <div class="kpi"><div class="kpi-lbl">Progress</div><div class="kpi-val" style="color:${col}">${p}%</div><div class="kpi-sub">${ragTxt(p)}</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="g2">
+        <div class="card"><div class="card-title">Planned vs Actual vs Balance</div><div style="position:relative;height:180px"><canvas id="cmp_${sm.key}"></canvas></div></div>
+        <div class="card"><div class="card-title">Completed vs Balance (stacked)</div><div class="leg"><span><span class="ld" style="background:#1D9E75"></span>Completed</span><span><span class="ld" style="background:#F09595"></span>Balance</span></div><div style="position:relative;height:160px"><canvas id="stk_${sm.key}"></canvas></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Activity breakdown — sorted by total quantity &nbsp;<span style="font-size:11px;font-weight:400;color:var(--text2)">(bar = actual vs planned · RAG % tag)</span></div>
+        <div class="act-scroll">
+          <table class="act">
+            <thead><tr><th>Activity</th><th class="rh">Target Qty</th><th class="rh">Actual Qty</th><th>Progress (vs target)</th><th>%</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ai-dash-section" id="aiDash_${sm.key}">
+        <div class="ai-dash-header">
+          <div class="ai-dash-title">✦ AI Site Analysis — ${sm.label}</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select class="ai-dash-scope" onchange="toggleCustomRow('${sm.key}',this.value)">
+              <option value="summary">Site Summary</option>
+              <option value="blockers">Key Blockers</option>
+              <option value="priorities">Priority Actions</option>
+              <option value="forecast">Week Forecast</option>
+              <option value="custom">✏️ Custom Prompt</option>
+            </select>
+            <button class="ai-dash-btn" onclick="generatePageInsights('${sm.key}',this)">✦ Generate</button>
+          </div>
+        </div>
+        <div class="ai-custom-row" id="aiCustomRow_${sm.key}" style="display:none;padding:10px 18px 0">
+          <textarea class="ai-custom-input" id="aiCustom_${sm.key}" placeholder="Ask anything about ${sm.label}…"></textarea>
+        </div>
+        <div class="ai-dash-body" id="aiDashBody_${sm.key}">
+          <div class="ai-dash-placeholder">Click <strong>✦ Generate</strong> to get AI analysis specific to <strong>${sm.label}</strong> — critical activities, blockers, and recommended next steps.</div>
+        </div>
+      </div>`
+    }
+
+    // ════════════════════════════════════════
+    // STRUCTURE DESIGN & RENDERING FRAMES
+    // ════════════════════════════════════════
+    const mainArea = document.getElementById('mainArea');
+    const sidebar = document.querySelector('.sidebar');
+
+// popluate master sheet
+function populateMasterSheet(){
+
+const tbody=document.querySelector('#masterTable tbody');
+
+tbody.innerHTML=SITES.map(s=>{
+
+const calcPct =
+s.total > 0
+? ((s.comp/s.total)*100).toFixed(1)
+: 0;
+
+return `
+
+<tr>
+
+<td>
+<strong>${s.label}</strong>
+</td>
+
+<td class="num">
+${fmt(s.total)}
+</td>
+
+<td class="num">
+${fmt(s.comp)}
+</td>
+
+<td class="num"
+style="color:#E24B4A">
+
+${fmt(s.total-s.comp)}
+
+</td>
+
+<td>
+
+<span class="ptag ${rag(calcPct)}">
+${calcPct}%
+</span>
+
+</td>
+
+</tr>
+
+`;
+
+}).join("");
+
+}
+function rebuildStructuralUI() {
+      mainArea.innerHTML = '';
+      sidebar.querySelectorAll('.nav-btn:not([data-page="main"])').forEach(b => b.remove());
+
+
+     
+
+
+      const oldSiteSec = document.getElementById('navSiteSection');
+      if (oldSiteSec) oldSiteSec.remove();
+
+      const mainDiv = document.createElement('div');
+      mainDiv.className = 'page active'; mainDiv.id = 'pg_main';
+      mainDiv.innerHTML = buildMain();
+      mainArea.appendChild(mainDiv);
+
+
+      const masterDiv=document.createElement('div');
+masterDiv.className='page';
+masterDiv.id='pg_master';
+masterDiv.innerHTML=buildMasterSheet();
+
+mainArea.appendChild(masterDiv);
+
+      const siteSection = document.createElement('div');
+      siteSection.className = 'nav-section'; siteSection.id = 'navSiteSection'; siteSection.style.marginTop = '8px'; siteSection.textContent = 'Sites';
+      sidebar.appendChild(siteSection);
+
+      SITES.forEach(sm => {
+        const btn = document.createElement('button');
+        btn.className = 'nav-btn'; btn.dataset.page = sm.key;
+        const dotCol = ragCol(sm.pct);
+        btn.innerHTML = `<span class="nav-dot" style="background:${dotCol}"></span>${sm.label}`;
+        sidebar.appendChild(btn);
+
+        const div = document.createElement('div');
+        div.className = 'page'; div.id = 'pg_' + sm.key;
+        div.innerHTML = buildSite(sm);
+        mainArea.appendChild(div);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+ switchPage('main');
+
+      initCharts('main');
+
+
+      setTimeout(()=>{
+   populateMasterSheet();
+},100);
+    }
+
+    function switchPage(key) {
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.page === key);
+      });
+      document.querySelectorAll('.page').forEach(p => {
+       const match =
+p.id === 'pg_' + key;
+        p.classList.toggle('active', match);
+      });
+      const area = document.getElementById('mainArea');
+      area.scrollTop = 0;
+      initCharts(key);
+    }
+    
+    document.querySelector('.sidebar').addEventListener('click', e => {
+      const btn = e.target.closest('.nav-btn');
+      if (btn) switchPage(btn.dataset.page);
+    });
+
+    // ════════════════════════════════════════
+    // CHARTS ENGINE
+    // ════════════════════════════════════════
+    const done = new Set();
+    function initCharts(key) {
+      if (done.has(key)) return; done.add(key);
+      if (key === 'main') { initMain(); return; }
+      initSite(SITES.find(s => s.key === key));
+    }
+
+    function initMain() {
+      const sorted = [...SITES].sort((a, b) => b.pct - a.pct);
+      new Chart(document.getElementById('m_bar'), {
+        type: 'bar',
+        data: { labels: sorted.map(s => s.label), datasets: [{ data: sorted.map(s => s.pct), backgroundColor: sorted.map(s => ragCol(s.pct)), borderRadius: 6, borderWidth: 0 }] },
+        options: {
+          animation: { duration: 900, easing: 'easeOutQuart', delay: (ctx) => ctx.dataIndex * 60 },
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.parsed.y}%` } } },
+          scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, color: '#888', maxRotation: 28 } }, y: { min: 0, max: 100, grid: { color: '#F3F4F6' }, ticks: { callback: v => v + '%', font: { size: 10 }, color: '#888' } } }
+        }
+      });
+      new Chart(document.getElementById('m_stack'), {
+        type: 'bar',
+        data: {
+          labels: sorted.map(s => s.label), datasets: [
+            { label: 'Completed', data: sorted.map(s => s.comp), backgroundColor: '#1D9E75', stack: 's', borderRadius: 3 },
+            { label: 'Balance', data: sorted.map(s => s.bal), backgroundColor: '#F09595', stack: 's', borderRadius: 3 }
+          ]
+        },
+        options: {
+          animation: { duration: 1000, easing: 'easeOutQuart', delay: (ctx) => ctx.dataIndex * 60 },
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { stacked: true, grid: { display: false }, ticks: { font: { size: 9 }, color: '#888', maxRotation: 28 } }, y: { stacked: true, grid: { color: '#F3F4F6' }, ticks: { callback: v => v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v, font: { size: 10 }, color: '#888' } } }
+        }
+      });
+
+      const tbl = document.getElementById('hmTbl');
+      let h = `<thead><tr><th class="lft">Category</th>${SITES.map(s => `<th>${s.label.replace(' ', '<br>')}</th>`).join('')}</tr></thead><tbody>`;
+      HEATMAP_CATS.forEach(cat => {
+        h += `<tr><td class="lft">${cat.n}</td>`;
+        cat.v.forEach(pv => {
+          h += `<td><span class="ptag ${rag(pv)}" style="font-size:9px">${pv}%</span></td>`;
+        });
+        h += '</tr>';
+      });
+      
+      h += `</tbody><tfoot><tr style="border-top:2px solid var(--border);background:#F9FAFB">
+        <td class="lft" style="font-size:10px;font-weight:700;color:var(--text);padding:8px 8px">Total Qty</td>
+        ${SITES.map(s => `<td style="padding:5px 6px;text-align:center">
+          <div style="font-size:10px;font-weight:700;color:var(--green-dark)">${fmt(s.comp)}</div>
+          <div style="font-size:9px;color:var(--text2);margin-top:1px">/ ${fmt(s.total)}</div>
+        </td>`).join('')}
+      </tr>
+      <tr style="background:#F9FAFB">
+        <td class="lft" style="font-size:10px;font-weight:700;color:var(--text);padding:4px 8px 8px">Overall %</td>
+        ${SITES.map(s => {
+          const op = s.pct;
+          return `<td style="padding:4px 6px 8px;text-align:center"><span class="ptag ${rag(op)}" style="font-size:10px;font-weight:700">${op}%</span></td>`;
+        }).join('')}
+      </tr></tfoot>`;
+      tbl.innerHTML = h;
+    }
+
+    function initSite(sm) {
+      if(!sm) return;
+      const targetPct = sm.pct;
+      let currentPct = 0;
+      const gaugeId = 'gauge_' + sm.key;
+      const step = targetPct / 40;
+      const gaugeAnim = setInterval(() => {
+        currentPct = Math.min(currentPct + step, targetPct);
+        drawGauge(gaugeId, Math.round(currentPct * 10) / 10);
+        if (currentPct >= targetPct) clearInterval(gaugeAnim);
+      }, 18);
+
+      new Chart(document.getElementById('cmp_' + sm.key), {
+        type: 'bar',
+        data: { labels: ['Planned', 'Actual', 'Balance'], datasets: [{ data: [sm.total, sm.comp, sm.bal], backgroundColor: ['#93C5FD', '#1D9E75', '#F09595'], borderRadius: 7, borderWidth: 0 }] },
+        options: {
+          animation: { duration: 900, easing: 'easeOutQuart', delay: (ctx) => ctx.dataIndex * 120 },
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.parsed.y.toLocaleString()} units` } } },
+          scales: { x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#888', maxRotation: 0 } }, y: { grid: { color: '#F3F4F6' }, ticks: { callback: v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v, font: { size: 10 }, color: '#888' } } }
+        }
+      });
+      new Chart(document.getElementById('stk_' + sm.key), {
+        type: 'bar',
+        data: {
+          labels: [sm.label], datasets: [
+            { label: 'Completed', data: [sm.comp], backgroundColor: '#1D9E75', stack: 's', borderRadius: 4 },
+            { label: 'Balance', data: [sm.bal], backgroundColor: '#F09595', stack: 's', borderRadius: 4 }
+          ]
+        },
+        options: {
+          animation: { duration: 1000, easing: 'easeOutQuart' },
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { stacked: true, grid: { color: '#F3F4F6' }, ticks: { callback: v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v, font: { size: 10 }, color: '#888' } }, y: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 }, color: '#888' } } }
+        }
+      });
+    }
+
+    // ── AI INSIGHTS PROMPT SYSTEM ──
+    function buildPrompt(scope) {
+      const sitesSummary = SITES.map(s => {
+        const acts = ACTS[s.key] || [];
+        const critical = acts.filter(a => a.t > 0 && (a.c / a.t * 100) < 30);
+        const done100  = acts.filter(a => a.t > 0 && a.c >= a.t);
+        return `${s.label}: ${s.pct}% complete (${fmt(s.comp)}/${fmt(s.total)} units, balance ${fmt(s.bal)}). ${critical.length} critical activities (<30%). ${done100.length}/${acts.length} activities at 100%.`;
+      }).join('\n');
+
+      const allActs = SITES.flatMap(s =>
+        (ACTS[s.key] || []).map(a => ({ site: s.label, ...a, pct: a.t > 0 ? Math.round(a.c/a.t*100) : 0 }))
+      );
+      const criticalActs = allActs.filter(a => a.pct < 30 && a.t > 100).sort((a,b) => a.pct - b.pct).slice(0, 8);
+      const totalComp = SITES.reduce((s,x)=>s+x.comp,0);
+      const totalAll  = SITES.reduce((s,x)=>s+x.total,0);
+      const avgPct    = totalAll > 0 ? (totalComp/totalAll*100).toFixed(1) : 0;
+
+      const scopeInstructions = {
+        portfolio: `Analyse the overall portfolio health. Comment on overall progress (${avgPct}%), site distribution across RAG status, which sites are leading vs lagging, and top 2-3 executive-level actions needed.`,
+        critical: `Focus on critical escalations. Identify the most at-risk sites and activities, quantify the gap, and suggest specific intervention actions for each.`,
+        activities: `Analyse activity-level performance across all sites. Identify patterns — which activity types are consistently delayed across multiple sites, which are complete, and what this signals for project execution.`,
+        forecast: `Based on current completion rates and balance quantities, forecast risks to project completion. Identify which sites may face delays, what the key blockers are, and recommend mitigation strategies.`
+      };
+
+      return `You are a senior construction project manager analysing a ${currentDept === 'mech' ? 'Mechanical' : 'Electrical'} MIS dashboard for biogas plant construction across ${SITES.length} sites.
+
+LIVE DASHBOARD DATA (May 2026):
+Overall Portfolio: ${avgPct}% complete | Total: ${fmt(totalAll)} units | Done: ${fmt(totalComp)} units
+
+SITE SUMMARIES:
+${sitesSummary}
+
+CRITICAL ACTIVITIES (< 30% with high quantity):
+${criticalActs.map(a => `- ${a.site} → ${a.a}: ${a.pct}% (${fmt(a.c)}/${fmt(a.t)})`).join('\n')}
+
+SCOPE: ${scopeInstructions[scope]}
+
+Return EXACTLY 4-5 insights as a JSON array. Each insight must have:
+- "type": one of "critical", "warning", "positive", "info"
+- "icon": a relevant emoji
+- "title": short title (max 8 words)
+- "body": 2-3 sentences with specific data references, numbers, and actionable recommendation. Use **bold** for site names and key numbers.
+
+Return ONLY valid JSON array, no markdown text before or after, no preamble.`;
+    }
+
+    function buildPagePrompt(pageKey, scope) {
+      const isMain = pageKey === 'main';
+      const totalComp = SITES.reduce((s,x)=>s+x.comp,0);
+      const totalAll  = SITES.reduce((s,x)=>s+x.total,0);
+      const avgPct    = totalAll > 0 ? (totalComp/totalAll*100).toFixed(1) : 0;
+
+      if (isMain) {
+        const siteLines = SITES.map(s => {
+          const acts = ACTS[s.key] || [];
+          const crit = acts.filter(a=>a.t>0 && a.c/a.t*100<30).map(a=>a.a).slice(0,3);
+          return `  • ${s.label}: ${s.pct}% (${fmt(s.comp)}/${fmt(s.total)} units, balance ${fmt(s.bal)})${crit.length?' — critical: '+crit.join(', '):''}`;
+        }).join('\n');
+        const scopeMap = {
+          overview: 'Provide an executive overview of portfolio health. Assess overall RAG status, identify top 2 performing and bottom 2 lagging sites with specific data, and give a 2-sentence executive summary.',
+          risk: 'Identify the top portfolio risks. List 3-4 specific risk items with site names, quantities at risk, and potential impact on project completion.',
+          actions: 'Generate a prioritised action list for this week. Give 4-5 specific, numbered actions with site names, activity names, and target quantities to focus on.',
+          forecast: 'Based on current completion rates, forecast project risks. Estimate which sites are at risk of missing targets, what the likely completion % will be if current pace continues, and what needs to change.'
+        };
+        return `You are a senior ${currentDept === 'mech' ? 'mechanical' : 'electrical'} project manager analysing an MIS dashboard for biogas plant construction across ${SITES.length} sites.
+
+PORTFOLIO DATA:
+Overall: ${avgPct}% complete | Total: ${fmt(totalAll)} units | Done: ${fmt(totalComp)} units
+
+SITE BREAKDOWN:
+${siteLines}
+
+TASK: ${scopeMap[scope]||scopeMap.overview}
+
+Return a valid JSON object (no plain text before or after, no preamble) with exactly these fields:
+- "metrics": array of 4 objects each {label:string, value:string, unit:string}
+- "cards": array of 4 objects each {type:"critical"|"warning"|"positive"|"info", icon:emoji, title:string, body:string}
+- "summary": string (2-3 sentences executive summary)`;
+
+      } else {
+        const sm = SITES.find(s=>s.key===pageKey);
+        if (!sm) return '';
+        const acts = (ACTS[pageKey]||[]).filter(a=>a.t>0);
+        const critActs = acts.filter(a=>a.c/a.t*100<30).sort((a,b)=>a.c/a.t-b.c/b.t);
+        const doneActs = acts.filter(a=>a.c>=a.t);
+        const actLines = acts.sort((a,b)=>b.t-a.t).slice(0,12)
+          .map(a=>`  • ${a.a}: ${Math.round(a.c/a.t*100)}% (${fmt(a.c)}/${fmt(a.t)})`).join('\n');
+        const scopeMap = {
+          summary: 'Provide a detailed site summary. Assess the site health, highlight what is going well and what is critically behind, and give a project manager-level status update.',
+          blockers: 'Identify the key blockers preventing faster progress. List the top 3-4 bottlenecks with specific activity names, quantities, and suggest root causes.',
+          priorities: 'Generate a priority action plan for this site for the next 7 days. Give 4 specific, actionable items with activity names, target quantities, and expected outcomes.',
+          forecast: 'Forecast this site\'s completion trajectory. Based on current rates, flag risk activities, estimate completion timing, and recommend 3-4 specific interventions.'
+        };
+        return `You are a senior ${currentDept === 'mech' ? 'mechanical' : 'electrical'} project manager. Analyse this site data for the ${sm.label} biogas plant.
+
+SITE: ${sm.label}
+Completion: ${sm.pct}% | Done: ${fmt(sm.comp)} | Balance: ${fmt(sm.bal)} | Total: ${fmt(sm.total)}
+RAG Status: ${ragTxt(sm.pct)}
+Activities: ${acts.length} total | ${doneActs.length} complete | ${critActs.length} critical (<30%)
+
+TOP ACTIVITIES BY VOLUME:
+${actLines}
+
+CRITICAL BREAKDOWN (<30%): ${critActs.slice(0,5).map(a=>`${a.a} (${Math.round(a.c/a.t*100)}%)`).join(', ')||'None'}
+
+TASK: ${scopeMap[scope]||scopeMap.summary}
+
+Return a valid JSON object (no plain text before or after, no preamble) with exactly these fields:
+- "metrics": array of 4 objects each {label:string, value:string, unit:string}
+- "cards": array of 4 objects each {type:"critical"|"warning"|"positive"|"info", icon:emoji, title:string, body:string}
+- "summary": string (2-3 sentences site summary)`;
+      }
+    }
+
+    function buildCustomPrompt(pageKey, customText) {
+      const isMain = pageKey === 'main';
+      const totalComp = SITES.reduce((s,x)=>s+x.comp,0);
+      const totalAll  = SITES.reduce((s,x)=>s+x.total,0);
+      const avgPct    = totalAll > 0 ? (totalComp/totalAll*100).toFixed(1) : 0;
+      let context = '';
+      if (isMain) {
+        context = `PORTFOLIO: ${SITES.length} sites, ${avgPct}% overall.\n` +
+          SITES.map(s=>`  ${s.label}: ${s.pct}% (done ${fmt(s.comp)}, bal ${fmt(s.bal)})`).join('\n');
+      } else {
+        const sm = SITES.find(s=>s.key===pageKey);
+        const acts = (ACTS[pageKey]||[]).filter(a=>a.t>0);
+        context = `SITE: ${sm?.label}, ${sm?.pct}% complete (done ${fmt(sm?.comp)}, bal ${fmt(sm?.bal)}).\n` +
+          acts.sort((a,b)=>b.t-a.t).slice(0,15).map(a=>`  ${a.a}: ${Math.round(a.c/a.t*100)}% (${fmt(a.c)}/${fmt(a.t)})`).join('\n');
+      }
+      return `You are a senior ${currentDept === 'mech' ? 'mechanical' : 'electrical'} project manager. Here is the MIS dashboard data:\n\n${context}\n\nUSER QUESTION: ${customText}\n\nRespond with a valid JSON object matching this strict signature:
+- "metrics": array of 4 objects each {label:string, value:string, unit:string}
+- "cards": array of 4 objects each {type:"critical"|"warning"|"positive"|"info", icon:emoji, title:string, body:string}
+- "summary": string answering the user question detailedly`;
+    }
+
+
+// AI Key storage
+const STORAGE_KEY = "gemini_api_key";
+
+function getActiveKey() {
+    const savedKey = sessionStorage.getItem(STORAGE_KEY);
+
+    if (savedKey && savedKey.trim()) {
+        return savedKey;
+    }
+
+    const input = document.getElementById("aiKeyInput");
+
+    if (input && input.value.trim()) {
+        return input.value.trim();
+    }
+
+    return "";
+}
+
+async function generatePageInsights(pageKey, btnEl) {
+  const bodyEl = document.getElementById('aiDashBody_' + pageKey);
+
+  try {
+    btnEl.disabled = true;
+    btnEl.textContent = "Generating...";
+
+    const apiKey = getActiveKey();
+
+    if (!apiKey) {
+      throw new Error("Gemini API key missing");
+    }
+
+    const model =
+      document.getElementById('aiModelSel')?.value ||
+      "gemini-1.5-flash";
+
+    const promptText = buildPagePrompt(pageKey, "overview");
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type":"application/json"
+        },
+        body: JSON.stringify({
+          contents:[
+            {
+              parts:[
+                {
+                  text:promptText
+                }
+              ]
+            }
+          ]
+        })
+      }
+    );
+
+    if (!res.ok) {
+      const err = await res.json();
+      console.log(err);
+      throw new Error(
+        err.error?.message || "API request failed"
+      );
+    }
+
+    const data = await res.json();
+
+    const text =
+      data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+    if (!text) {
+      throw new Error("No AI response");
+    }
+
+    bodyEl.innerHTML = `
+      <div class="ai-dash-summary">
+      ${text}
+      </div>
+    `;
+
+  } catch(err){
+
+    bodyEl.innerHTML=`
+    <div class="ai-dash-card warning">
+      <div class="ai-dc-title">
+      AI Error
+      </div>
+
+      <div class="ai-dc-body">
+      ${err.message}
+      </div>
+    </div>
+    `;
+
+    console.error(err);
+
+  } finally {
+    btnEl.disabled=false;
+    btnEl.textContent="✦ Generate";
+  }
+}
+    // ════════════════════════════════════════
+    // DYNAMIC RUNTIME EXCEL PARSING LOADER
+    // ════════════════════════════════════════
+    let parsedImport = null;
+
+    function openModal() { document.getElementById('importModal').classList.add('open'); }
+    function closeModal() { document.getElementById('importModal').classList.remove('open'); parsedImport = null; document.getElementById('applyBtn').disabled = true; document.getElementById('importStatus').textContent = ''; document.getElementById('importStatus').className = 'modal-status'; }
+
+    const dz = document.getElementById('dropZone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+    dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); const f = e.dataTransfer.files[0]; if (f) handleFile(f); });
+    document.getElementById('fileInput').addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+    function setStatus(msg, cls) { const s = document.getElementById('importStatus'); s.textContent = msg; s.className = 'modal-status ' + (cls || ''); }
+
+    function fuzzyCol(headers, candidates) {
+      for (const c of candidates) {
+        const idx = headers.findIndex(h => h && h.toLowerCase().includes(c.toLowerCase()));
+        if (idx !== -1) return idx;
+      }
+      return -1;
+    }
+
+    function parseMISSheet(rows) {
+      if (rows.length < 2) return [];
+      let headerRow = rows[0] || [];
+      for(let i=0; i<Math.min(rows.length, 5); i++) {
+        if((rows[i] || []).some(cell => String(cell).toLowerCase().includes('task name') || String(cell).toLowerCase().includes('description'))) {
+          headerRow = rows[i];
+          rows = rows.slice(i);
+          break;
+        }
+      }
+
+      const hStrs = headerRow.map(h => String(h||'').toLowerCase().trim());
+      const actColH  = hStrs.findIndex(h => h.includes('description') || h.includes('task name') || h.includes('activity') || h.includes('item'));
+      const totColH  = hStrs.findIndex(h => h.includes('qty') && (h.includes('planned') || h.includes('total') || h.trim() === 'qty'));
+      const compColH = hStrs.findIndex(h => h.includes('completed') || h.includes('actual') || h.includes('done') || h.includes('executed'));
+      
+      const actCol  = actColH  !== -1 ? actColH  : 2;
+      const totCol  = totColH  !== -1 ? totColH  : 4;
+      const compCol = compColH !== -1 ? compColH : 5;
+      
+      const acts = [];
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || r.length <= actCol) continue;
+        const act = r[actCol];
+        const rawT = r[totCol];
+        const rawC = r[compCol];
+
+        if (act && String(act).trim() && rawT !== undefined && rawT !== null && !isNaN(parseFloat(rawT))) {
+          let t = parseFloat(rawT) || 0;
+          let c = parseFloat(rawC) || 0;
+          if (t > 0) {
+            acts.push({ a: String(act).trim(), t: Math.round(t), c: Math.round(Math.min(c, t)) });
+          }
+        }
+      }
+      return acts;
+    }
+
+    function handleFile(file) {
+      setStatus('Reading incoming metrics stream…', '');
+      document.getElementById('applyBtn').disabled = true;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const wb = XLSX.read(e.target.result, { type: 'binary', cellDates: true });
+          const sheetNames = wb.SheetNames;
+          
+          parsedImport = { SITES: [], ACTS: {}, HEATMAP: [] };
+          let totalActCount = 0;
+          let categoryAggregation = {};
+
+          sheetNames.forEach(shName => {
+            const ws = wb.Sheets[shName];
+            const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true });
+            const acts = parseMISSheet(rows);
+            if (acts.length === 0) return; 
+
+            const total = acts.reduce((s, a) => s + a.t, 0);
+            const comp  = acts.reduce((s, a) => s + a.c, 0);
+            const bal   = total - comp;
+            const pct   = total > 0 ? Math.round((comp / total) * 100 * 10) / 10 : 0;
+            const key   = 'import_' + shName.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
+            
+            parsedImport.SITES.push({ key, label: shName, pct, comp, total, bal, totalAmt: '—' });
+            parsedImport.ACTS[key] = acts;
+            totalActCount += acts.length;
+
+            acts.forEach(a => {
+              if (!categoryAggregation[a.a]) categoryAggregation[a.a] = { t: 0, c: 0, tracking: {} };
+              categoryAggregation[a.a].t += a.t;
+              categoryAggregation[a.a].c += a.c;
+              categoryAggregation[a.a].tracking[key] = Math.round((a.c / a.t) * 100);
+            });
+          });
+
+          const topCats = Object.entries(categoryAggregation)
+            .sort((x, y) => y[1].t - x[1].t)
+            .slice(0, 8);
+
+          parsedImport.SITES.sort((x, y) => y.pct - x.pct);
+
+          topCats.forEach(([catName, data]) => {
+            let valueVector = parsedImport.SITES.map(s => data.tracking[s.key] !== undefined ? data.tracking[s.key] : 0);
+            parsedImport.HEATMAP.push({ n: catName, v: valueVector });
+          });
+
+          if (parsedImport.SITES.length === 0) { setStatus('❌ No structural sheets located.', 'err'); return; }
+          setStatus(`| Parsed ${parsedImport.SITES.length} sheets & ${totalActCount} processes. Stream verified!`, 'ok');
+          document.getElementById('applyBtn').disabled = false;
+        } catch (err) {
+          setStatus('❌ Parsing Fault: ' + err.message, 'err');
+        }
+      };
+      reader.readAsBinaryString(file);
+    }
+
+    function applyImport() {
+      if (!parsedImport) return;
+      closeModal();
+
+      if (currentDept === 'mech') {
+        parsedImport = null;
+        return;
+      }
+
+      ELEC_SITES = parsedImport.SITES;
+      ELEC_ACTS = parsedImport.ACTS;
+      ELEC_HEATMAP = parsedImport.HEATMAP;
+
+      syncGlobalPointers();
+
+      Object.keys(Chart.instances || {}).forEach(id => {
+        try { Chart.instances[id].destroy(); } catch(e){}
+      });
+      ['m_bar','m_stack'].forEach(id => { try { Chart.getChart(id)?.destroy(); } catch(e){} });
+      done.clear();
+
+      rebuildStructuralUI();
+    }
+  </script>
+
+  <script>
+    // ════════════════════════════════════════
+    // FLOATING INSIGHTS SYSTEM
+    // ════════════════════════════════════════
+    function onKeyChange() {
+      const val = document.getElementById('aiKeyInput').value.trim();
+      const inp = document.getElementById('aiKeyInput');
+      const saveBtn = document.getElementById('aiKeySave');
+      const status = document.getElementById('aiKeyStatus');
+      if (val.startsWith('AIza') && val.length > 20) {
+        inp.className = 'ai-key-input valid';
+        saveBtn.disabled = false;
+        status.textContent = '✓ Looks valid — click Save to apply';
+        status.className = 'ai-key-status ok';
+        fetchModels(val);
+      } else if (val.length > 0) {
+        inp.className = 'ai-key-input invalid';
+        saveBtn.disabled = true;
+        status.textContent = 'Key should start with AIza…';
+        status.className = 'ai-key-status err';
+      } else {
+        inp.className = 'ai-key-input';
+        saveBtn.disabled = true;
+        status.innerHTML = 'Enter a Gemini API key · <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--blue)">Get free key →</a>';
+        status.className = 'ai-key-status';
+      }
+    }
+
+    async function fetchModels(key) {
+      const sel = document.getElementById('aiModelSel');
+      const ms  = document.getElementById('aiModelStatus');
+      sel.innerHTML = '<option value="">Loading models…</option>';
+      ms.textContent = '⏳';
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${key}`);
+        const d   = await res.json();
+        if (!res.ok) throw new Error(d.error?.message || 'Failed');
+        const models = (d.models || [])
+          .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+          .map(m => ({ id: m.name.replace('models/', ''), name: m.displayName || m.name.replace('models/', '') }))
+          .sort((a, b) => {
+            const rank = v => v.includes('2.5') ? 0 : v.includes('2.0') ? 1 : v.includes('1.5') ? 2 : 3;
+            return rank(a.id) - rank(b.id);
+          });
+        sel.innerHTML = models.map(m => `<option value="${m.id}">${m.id}</option>`).join('');
+        const preferred = models.find(m => m.id.includes('flash')) || models[0];
+        sel.value = preferred.id;
+        ms.textContent = `✓ ${models.length} models`;
+        ms.style.color = 'var(--green-dark)';
+      } catch(e) {
+        sel.innerHTML = '<option value="">Could not load models</option>';
+        ms.textContent = '✗';
+        ms.style.color = 'var(--red-dark)';
+      }
+    }
+
+    function saveKey() {
+      const val = document.getElementById('aiKeyInput').value.trim();
+      if (!val.startsWith('AIza')) return;
+      sessionStorage.setItem(STORAGE_KEY, val);
+      document.getElementById('aiKeyStatus').textContent = '✅ Key saved for this session!';
+      document.getElementById('aiKeyStatus').className = 'ai-key-status ok';
+      setTimeout(() => { document.getElementById('aiKeySave').textContent = 'Save'; }, 2000);
+      fetchModels(val);
+    }
+
+    function toggleKeyEye() {
+      const inp = document.getElementById('aiKeyInput');
+      const eye = document.getElementById('aiEyeBtn');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      eye.textContent = inp.type === 'password' ? '👁' : '🙈';
+    }
+
+    function toggleAIPanel() {
+      aiPanelOpen = !aiPanelOpen;
+      document.getElementById('aiPanel').classList.toggle('open', aiPanelOpen);
+      if (aiPanelOpen) {
+        const saved = sessionStorage.getItem(STORAGE_KEY);
+        const key = saved || "";
+        if (saved) {
+          const inp = document.getElementById('aiKeyInput');
+          inp.value = saved;
+          inp.className = 'ai-key-input valid';
+          document.getElementById('aiKeyStatus').textContent = '✓ Using saved key';
+          document.getElementById('aiKeyStatus').className = 'ai-key-status ok';
+          document.getElementById('aiKeySave').disabled = false;
+        }
+        const modSel = document.getElementById('aiModelSel');
+        if (modSel.options.length <= 1 || modSel.options[0].value === '') {
+          fetchModels(key);
+        }
+      }
+    }
+
+    function setScope(el) {
+      document.querySelectorAll('.scope-chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      currentScope = el.dataset.scope;
+      document.getElementById('aiInsights').style.display = 'none';
+      document.getElementById('aiInsights').innerHTML = '';
+      document.getElementById('aiFooterNote').style.display = 'none';
+    }
+
+    async function generateInsights() {
+      const btn = document.getElementById('aiGenerateBtn');
+      const loading = document.getElementById('aiLoading');
+      const insightsEl = document.getElementById('aiInsights');
+      const footerNote = document.getElementById('aiFooterNote');
+
+      btn.disabled = true;
+      insightsEl.style.display = 'none';
+      loading.style.display = 'block';
+
+      try {
+        const apiKey = getActiveKey();
+        const model = document.getElementById('aiModelSel').value;
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: buildPrompt(currentScope) }] }],
+            generationConfig: { temperature: 0.7, maxOutputTokens: 1200 }
+          })
+        });
+
+        const data = await response.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const insights = robustParseJSON(text);
+
+        loading.style.display = 'none';
+        insightsEl.innerHTML = insights.map(ins => `
+          <div class="insight-card ${ins.type}">
+            <div class="insight-title">${ins.title}</div>
+            <div class="insight-body">${ins.body.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</div>
+          </div>
+        `).join('');
+
+        insightsEl.style.display = 'block';
+        footerNote.style.display = 'block';
+      } catch (err) {
+        loading.style.display = 'none';
+        insightsEl.innerHTML = `<div class="insight-card warning"><div class="insight-title">Execution Faulted</div><div class="insight-body">${err.message}</div></div>`;
+        insightsEl.style.display = 'block';
+      }
+      btn.disabled = false;
+    }
+
+    // ════════════════════════════════════════
+    // COLLAPSIBLE CARDS SYSTEM
+    // ════════════════════════════════════════
+    function toggleCard(card, e) {
+      if (e) e.stopPropagation();
+      const collapsed = card.classList.toggle('collapsed');
+      const mb = card.querySelector('.minimize-btn');
+      if (mb) { mb.textContent = collapsed ? '＋' : '−'; mb.title = collapsed ? 'Expand' : 'Minimize'; }
+      if (!collapsed) setTimeout(() => {
+        Object.values(Chart.instances||{}).forEach(ch => { try{ch.resize();}catch(e){} });
+      }, 60);
+    }
+
+    function initCollapsibleCards() {
+      document.querySelectorAll('.card').forEach(card => {
+        const titleEl = card.querySelector(':scope > .card-title');
+        if (!titleEl || titleEl.querySelector('.minimize-btn')) return;
+
+        const hasCollapsible = !!card.querySelector(':scope > .card-collapsible');
+        const hasCanvas = !!card.querySelector('canvas');
+        if (!hasCollapsible) {
+          if (!hasCanvas) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'card-collapsible';
+            [...card.children].filter(c => !c.classList.contains('card-title')).forEach(c => wrapper.appendChild(c));
+            card.appendChild(wrapper);
+          } else {
+            [...card.children].filter(c => !c.classList.contains('card-title')).forEach(c => c.classList.add('card-collapsible'));
+          }
+        }
+
+        if (!titleEl.querySelector('.card-title-text')) {
+          const span = document.createElement('span');
+          span.className = 'card-title-text';
+          span.contentEditable = 'true'; span.spellcheck = false;
+          [...titleEl.childNodes].filter(n => !(n.nodeType===1 && (n.classList?.contains('sort-btn')||n.classList?.contains('card-title-actions')))).forEach(n => span.appendChild(n.cloneNode(true)));
+          const sortBtns = titleEl.querySelector('div[style*="gap"]');
+          titleEl.innerHTML = ''; titleEl.appendChild(span);
+          if (sortBtns) titleEl.appendChild(sortBtns);
+          span.addEventListener('click', e => e.stopPropagation());
+        }
+
+        if (!titleEl.querySelector('.card-title-actions')) {
+          const actions = document.createElement('div');
+          actions.className = 'card-title-actions';
+          actions.style.cssText = 'display:flex;align-items:center;gap:4px;margin-left:auto;flex-shrink:0';
+
+          if (card.querySelector('canvas')) {
+            const eb = document.createElement('button');
+            eb.className = 'chart-edit-btn'; eb.textContent = '✎';
+            eb.onclick = e => { e.stopPropagation(); openChartEdit(card); };
+            actions.appendChild(eb);
+          }
+          const mb = document.createElement('button');
+          mb.className = 'minimize-btn'; mb.textContent = '−';
+          mb.onclick = e => { e.stopPropagation(); toggleCard(card); };
+          actions.appendChild(mb);
+          titleEl.appendChild(actions);
+        }
+
+        if (!titleEl._collapseInit) {
+          titleEl._collapseInit = true;
+          titleEl.addEventListener('click', e => {
+            if (!e.target.closest('.card-title-text,.card-title-actions,.sort-btn')) toggleCard(card);
+          });
+        }
+      });
+    }
+
+    const _origSwitchPage = switchPage;
+    window.switchPage = function(key) {
+      _origSwitchPage(key);
+      initCharts(key);
+      setTimeout(initCollapsibleCards, 200);
+    };
+  </script>
+
+  <script>
+    // Bootstrapper initialization routine
+    window.addEventListener('DOMContentLoaded', () => {
+      syncGlobalPointers();
+      rebuildStructuralUI();
+      setTimeout(initCollapsibleCards, 400);
+    });
+  </script>
+
+
+
+</body></html>
